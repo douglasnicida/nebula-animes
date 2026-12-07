@@ -179,12 +179,12 @@ export async function createWatchRoom(animeId: number, episode: number, hostUid:
   return roomId
 }
 
-export async function joinWatchRoom(roomIdInput: string, uid: string, displayName: string) {
+export async function joinWatchRoom(roomIdInput: string, uid: string, displayName: string): Promise<WatchRoomState> {
   const roomId = normalizeRoomId(roomIdInput)
   if (!roomId) throw new Error('Digite um código de sala válido.')
   const db = getFirebaseDatabase()
   const roomRef = ref(db, `rooms/${roomId}`)
-  const room = await new Promise<WatchRoomState | null>((resolve, reject) => {
+  const room = await new Promise<WatchRoomState>((resolve, reject) => {
     onValue(roomRef, snapshot => {
       if (snapshot.exists()) resolve({ roomId, ...snapshot.val() } as WatchRoomState)
       else reject(new Error('Sala não encontrada. Confira o código e tente novamente.'))
