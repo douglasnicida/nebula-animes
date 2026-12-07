@@ -1,0 +1,806 @@
+{
+  "source": "https://www.livechart.me/fall-2026/tv",
+  "syncedAt": "2026-12-07T22:38:01.288Z",
+  "records": [
+    {
+      "livechartId": 13226,
+      "anilistId": 195516,
+      "title": "The Apothecary Diaries Season 3 Cour 1",
+      "poster": "https://u.livechart.me/anime/13226/poster_image/254502df73f75d3f31f7b46517f43509.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796997600
+    },
+    {
+      "livechartId": 13232,
+      "anilistId": 195604,
+      "title": "Black Clover Second Season",
+      "poster": "https://u.livechart.me/anime/13232/poster_image/3b0922b032799d79d631684e52e6d043.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797084000
+    },
+    {
+      "livechartId": 11748,
+      "anilistId": 159042,
+      "title": "Reincarnated as a Sword II",
+      "poster": "https://u.livechart.me/anime/11748/poster_image/8adf37fe3e7180c0b00b30dd3563fa57.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796830200
+    },
+    {
+      "livechartId": 12823,
+      "anilistId": 180136,
+      "title": "The Exiled Heavy Knight Knows How to Game the System",
+      "poster": "https://u.livechart.me/anime/12823/poster_image/4cfd655f01134345992d9692829a6db5.webp/large.jpg",
+      "nextEpisode": 24,
+      "nextAiringAt": 1796916360
+    },
+    {
+      "livechartId": 13655,
+      "anilistId": 212888,
+      "title": "Overgeared",
+      "poster": "https://u.livechart.me/anime/13655/poster_image/c304a31cfa7d63196dcc3845c0fad585.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797172200
+    },
+    {
+      "livechartId": 12991,
+      "anilistId": 185756,
+      "title": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World Season 3",
+      "poster": "https://u.livechart.me/anime/12991/poster_image/8e8b41838dd030cef4a138a13f2f2387.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797172200
+    },
+    {
+      "livechartId": 12474,
+      "anilistId": 172192,
+      "title": "A Returner's Magic Should Be Special Season 2",
+      "poster": "https://u.livechart.me/anime/12474/poster_image/1b2ebaafefaa356b705b3de99187721e.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796831100
+    },
+    {
+      "livechartId": 11343,
+      "anilistId": 152677,
+      "title": "The Detective is Already Dead Season 2",
+      "poster": "https://u.livechart.me/anime/11343/poster_image/2ff87de5ee72f5ae40868762ad396734.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796819400
+    },
+    {
+      "livechartId": 13118,
+      "anilistId": 189123,
+      "title": "Blue Box Season 2",
+      "poster": "https://u.livechart.me/anime/13118/poster_image/07eec8e19bd53552f1258f9a5f07c49f.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797147000
+    },
+    {
+      "livechartId": 13514,
+      "anilistId": 207329,
+      "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
+      "poster": "https://u.livechart.me/anime/13514/poster_image/679c930659f03bf4643a000431692c5b.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796742000
+    },
+    {
+      "livechartId": 13442,
+      "anilistId": 204389,
+      "title": "A Wild Last Boss Appeared! Season 2",
+      "poster": "https://u.livechart.me/anime/13442/poster_image/6e5215542fbf60029b89cd9b172bc82b.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797082200
+    },
+    {
+      "livechartId": 13639,
+      "anilistId": 212503,
+      "title": "The Iceblade Sorcerer Shall Rule the World II",
+      "poster": "https://u.livechart.me/anime/13639/poster_image/b5d908ad3f86aa10a0505176301ca644.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796920080
+    },
+    {
+      "livechartId": 13033,
+      "anilistId": 186541,
+      "title": "Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!",
+      "poster": "https://u.livechart.me/anime/13033/poster_image/368858bb5e887193539c8e20b1348ca8.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797165000
+    },
+    {
+      "livechartId": 12344,
+      "anilistId": 169581,
+      "title": "Magical Explorer",
+      "poster": "https://u.livechart.me/anime/12344/poster_image/8dd62acbe8ee2fc37fae87f3e2baa868.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797087600
+    },
+    {
+      "livechartId": 13504,
+      "anilistId": 206949,
+      "title": "Nia Liston: The Merciless Maiden",
+      "poster": "https://u.livechart.me/anime/13504/poster_image/100467a13b5ff50b693a255c99c56e8d.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796732700
+    },
+    {
+      "livechartId": 12704,
+      "anilistId": 178083,
+      "title": "Tokyo Revengers: War of the Three Titans Arc",
+      "poster": "https://u.livechart.me/anime/12704/poster_image/5319f0c17f4ac7c83bd19012a77ef5fd.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797006180
+    },
+    {
+      "livechartId": 13386,
+      "anilistId": 202250,
+      "title": "Magic Repo Man: Dumped by My Party, I’ll Cash In With a Cute Support Fairy to Become the Strongest!",
+      "poster": "https://u.livechart.me/anime/13386/poster_image/d6d62017b6317bd269a5b16588eabe0f.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797093000
+    },
+    {
+      "livechartId": 13559,
+      "anilistId": 209502,
+      "title": "The Cold Sato-san is Only Sweet to Me",
+      "poster": "https://u.livechart.me/anime/13559/poster_image/0eff107cae9b590689d5ca0d7aaeb003.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796729400
+    },
+    {
+      "livechartId": 13477,
+      "anilistId": 205896,
+      "title": "Full Clearing Another World under a Goddess with Zero Believers",
+      "poster": "https://u.livechart.me/anime/13477/poster_image/5295ad086f3eec2554526b31f2de6f16.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797172200
+    },
+    {
+      "livechartId": 13508,
+      "anilistId": 207191,
+      "title": "Hello, I Am a Witch and My Crush Wants Me to Make a Love Potion!",
+      "poster": "https://u.livechart.me/anime/13508/poster_image/9ab193bca2aae2d30fc7eb493442892c.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797251400
+    },
+    {
+      "livechartId": 13476,
+      "anilistId": 205909,
+      "title": "Firefly Wedding",
+      "poster": "https://u.livechart.me/anime/13476/poster_image/3fa319b052de6607f93ba9ee40dd6556.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796999400
+    },
+    {
+      "livechartId": 13150,
+      "anilistId": 191656,
+      "title": "Even the Student Council Has Its Holes!",
+      "poster": "https://u.livechart.me/anime/13150/poster_image/88ca3d4bc1f220a8aee56a26195b7fd5.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797089400
+    },
+    {
+      "livechartId": 13317,
+      "anilistId": 198727,
+      "title": "Chitose Is in the Ramune Bottle Part 2",
+      "poster": "https://u.livechart.me/anime/13317/poster_image/8053dbaed02f317a7f9d74ab30995447.webp/large.jpg",
+      "nextEpisode": 9,
+      "nextAiringAt": 1796738400
+    },
+    {
+      "livechartId": 13139,
+      "anilistId": 210482,
+      "title": "STEEL BALL RUN JoJo’s Bizarre Adventure",
+      "poster": "https://u.livechart.me/anime/13139/poster_image/6355e6ae94eeb3764b7d8e95097e6556.webp/large.jpg",
+      "nextEpisode": 13,
+      "nextAiringAt": 1813910400
+    },
+    {
+      "livechartId": 13073,
+      "anilistId": 187402,
+      "title": "A Tale of the Secret Saint",
+      "poster": "https://u.livechart.me/anime/13073/poster_image/253f347d6375408f78187735d767f697.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797080400
+    },
+    {
+      "livechartId": 13712,
+      "anilistId": 213805,
+      "title": "The Ramparts of Ice Season 2",
+      "poster": "https://u.livechart.me/anime/13712/poster_image/bfc678f7ec034a668a2b8ee2ece02649.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796914560
+    },
+    {
+      "livechartId": 13623,
+      "anilistId": 211778,
+      "title": "The World's Strongest Witch",
+      "poster": "https://u.livechart.me/anime/13623/poster_image/0a7ae42fec3e7906033fdf50f9ca56b9.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796821200
+    },
+    {
+      "livechartId": 13548,
+      "anilistId": 209219,
+      "title": "So What's Wrong with Getting Reborn as a Goblin?",
+      "poster": "https://u.livechart.me/anime/13548/poster_image/566402e5331394797994a3bf0df5f279.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797253200
+    },
+    {
+      "livechartId": 13526,
+      "anilistId": 208025,
+      "title": "I'm Dating a Dark Summoner",
+      "poster": "https://u.livechart.me/anime/13526/poster_image/d5c6d0df3a620f8e8e475f0f8a4516a9.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797178800
+    },
+    {
+      "livechartId": 12611,
+      "anilistId": 176314,
+      "title": "Sasaki and Peeps Season 2",
+      "poster": "https://u.livechart.me/anime/12611/poster_image/cf3d6684cda642dbc449ea1c44794706.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796821200
+    },
+    {
+      "livechartId": 13383,
+      "anilistId": 180894,
+      "title": "Romelia War Chronicle",
+      "poster": "https://u.livechart.me/anime/13383/poster_image/74accdb658a28034adb1db22cda8dfb3.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797076800
+    },
+    {
+      "livechartId": 13454,
+      "anilistId": 204650,
+      "title": "TOUGEN ANKI: Nikko Kegon Falls Arc",
+      "poster": "https://u.livechart.me/anime/13454/poster_image/7d2ec5e95a6318afe520e44746969251.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796999400
+    },
+    {
+      "livechartId": 13700,
+      "anilistId": 213657,
+      "title": "Mission: Yozakura Family Season 2 Cour 2",
+      "poster": "https://u.livechart.me/anime/13700/poster_image/94ea3c4b89767dae763d7c367342cd16.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797148800
+    },
+    {
+      "livechartId": 13151,
+      "anilistId": 191788,
+      "title": "Aoashi Season 2",
+      "poster": "https://u.livechart.me/anime/13151/poster_image/803f4303057bdcbc94391f31cca8b607.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797148800
+    },
+    {
+      "livechartId": 13135,
+      "anilistId": 190054,
+      "title": "My Happy Marriage Special Episodes",
+      "poster": "https://u.livechart.me/anime/13135/poster_image/cc6b3d2f1e0ceaf290c62e70a085f398.webp/large.jpg",
+      "nextEpisode": null,
+      "nextAiringAt": null
+    },
+    {
+      "livechartId": 13426,
+      "anilistId": 204011,
+      "title": "PSYREN",
+      "poster": "https://u.livechart.me/anime/13426/poster_image/81247cd132b013331c4d4c6c0eaecf50.webp/large.jpg",
+      "nextEpisode": 8,
+      "nextAiringAt": 1797256800
+    },
+    {
+      "livechartId": 13364,
+      "anilistId": 200455,
+      "title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",
+      "poster": "https://u.livechart.me/anime/13364/poster_image/86dab0bd177b5f26af49318fa5ed977e.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797172200
+    },
+    {
+      "livechartId": 13497,
+      "anilistId": 206814,
+      "title": "Dragon Ball Super: Beerus",
+      "poster": "https://u.livechart.me/anime/13497/poster_image/9ac4e601c21e8cfdb4f2e9d31c918387.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797171300
+    },
+    {
+      "livechartId": 13628,
+      "anilistId": 211877,
+      "title": "My Girlfriend's Friend",
+      "poster": "https://u.livechart.me/anime/13628/poster_image/3994bf0a58195c5bed022b5242f296f8.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797177900
+    },
+    {
+      "livechartId": 13043,
+      "anilistId": 186742,
+      "title": "A Certain Dark Item",
+      "poster": "https://u.livechart.me/anime/13043/poster_image/b6b4789a903a0f001340bde955558dfc.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797600600
+    },
+    {
+      "livechartId": 13231,
+      "anilistId": 195571,
+      "title": "The Vermilion Mask",
+      "poster": "https://u.livechart.me/anime/13231/poster_image/a584bbde9bc73f2fe72208f8decd6976.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797064200
+    },
+    {
+      "livechartId": 13571,
+      "anilistId": 209872,
+      "title": "Ranma1/2 3rd Season",
+      "poster": "https://u.livechart.me/anime/13571/poster_image/167189384731424d17fade4da3443f54.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797090900
+    },
+    {
+      "livechartId": 13490,
+      "anilistId": 206401,
+      "title": "FX Fighter Kurumi-chan",
+      "poster": "https://u.livechart.me/anime/13490/poster_image/0fa3088afa5b43a19e83c7c4fc99bc2e.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796905800
+    },
+    {
+      "livechartId": 13327,
+      "anilistId": 199007,
+      "title": "#I'm Looking For a Zombie",
+      "poster": "https://u.livechart.me/anime/13327/poster_image/aa4773ff6da9bd6821caf53d2b35342c.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797085800
+    },
+    {
+      "livechartId": 12737,
+      "anilistId": 178868,
+      "title": "Magic Knight Rayearth (2026)",
+      "poster": "https://u.livechart.me/anime/12737/poster_image/de054f51fab6e3399704364960764dd6.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796827500
+    },
+    {
+      "livechartId": 13412,
+      "anilistId": 203275,
+      "title": "Devils' Crest",
+      "poster": "https://u.livechart.me/anime/13412/poster_image/4497b7f2d9abe13743b517fd6198c5eb.webp/large.jpg",
+      "nextEpisode": 7,
+      "nextAiringAt": 1796990400
+    },
+    {
+      "livechartId": 13417,
+      "anilistId": 203490,
+      "title": "Please Excuse My Younger Brothers",
+      "poster": "https://u.livechart.me/anime/13417/poster_image/b1b8d05755ca358d8a0638ff6f22dc1e.webp/large.jpg",
+      "nextEpisode": 23,
+      "nextAiringAt": 1797001200
+    },
+    {
+      "livechartId": 13068,
+      "anilistId": 187316,
+      "title": "Suikoden: The Anime",
+      "poster": "https://u.livechart.me/anime/13068/poster_image/8580f0d3d197ad5b80ad81e1b965dfdd.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796740200
+    },
+    {
+      "livechartId": 319,
+      "anilistId": 235,
+      "title": "Detective Conan",
+      "poster": "https://u.livechart.me/anime/319/poster_image/d2f5cdf3efe83314b23bd1bbaf299ec0.jpg/large.jpg",
+      "nextEpisode": 1223,
+      "nextAiringAt": 1797066000
+    },
+    {
+      "livechartId": 11802,
+      "anilistId": 160803,
+      "title": "Magical Girl Raising Project restart",
+      "poster": "https://u.livechart.me/anime/11802/poster_image/d580b548b41cf04c48c15e7c951a1ab8.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797267600
+    },
+    {
+      "livechartId": 13523,
+      "anilistId": 207809,
+      "title": "Red River",
+      "poster": "https://u.livechart.me/anime/13523/poster_image/17165bda918ac8f87f24203526c36d97.webp/large.jpg",
+      "nextEpisode": 23,
+      "nextAiringAt": 1796747700
+    },
+    {
+      "livechartId": 13363,
+      "anilistId": 200294,
+      "title": "Super Psychic Policeman Chojo",
+      "poster": "https://u.livechart.me/anime/13363/poster_image/885f7a8fd216866551268ea3f6b06bdf.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796738400
+    },
+    {
+      "livechartId": 13556,
+      "anilistId": 209499,
+      "title": "TANK CHAIR",
+      "poster": "https://u.livechart.me/anime/13556/poster_image/e6405f60438a680741e84053b172d8a1.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797170400
+    },
+    {
+      "livechartId": 13416,
+      "anilistId": 203473,
+      "title": "HORROR COLLECTOR",
+      "poster": "https://u.livechart.me/anime/13416/poster_image/3a7632519a0eb2bea4fcb52d70b89d27.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797086700
+    },
+    {
+      "livechartId": 11732,
+      "anilistId": 158871,
+      "title": "Pokémon Horizons: The Series",
+      "poster": "https://u.livechart.me/anime/11732/poster_image/5078fd2b6e99f4dfc35ec91a8dd6fe8b.webp/large.jpg",
+      "nextEpisode": 161,
+      "nextAiringAt": 1796982900
+    },
+    {
+      "livechartId": 13557,
+      "anilistId": 209463,
+      "title": "From Far Away",
+      "poster": "https://u.livechart.me/anime/13557/poster_image/619ce58eb88646d4f47185032e2150a7.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797174000
+    },
+    {
+      "livechartId": 13653,
+      "anilistId": 212799,
+      "title": "The Seven Knights of the Marronnier Kingdom",
+      "poster": "https://u.livechart.me/anime/13653/poster_image/f5b3a15073ea7a51724c4f3ffcc5c0b6.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797672300
+    },
+    {
+      "livechartId": 13631,
+      "anilistId": 212144,
+      "title": "With Vengeance, Sincerely, Your Broken Saintess Season 2",
+      "poster": "https://u.livechart.me/anime/13631/poster_image/2ddd2a0deb19c103b30eebb2c8b81181.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796914800
+    },
+    {
+      "livechartId": 13562,
+      "anilistId": 209562,
+      "title": "VERTEX FORCE",
+      "poster": "https://u.livechart.me/anime/13562/poster_image/25da3eccdefd1a5934995a71d653c368.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797085800
+    },
+    {
+      "livechartId": 13350,
+      "anilistId": 199594,
+      "title": "TETSURYO! meet with Tetsudou Musume",
+      "poster": "https://u.livechart.me/anime/13350/poster_image/91aed3edc6b61a4093c130334b853933.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796914800
+    },
+    {
+      "livechartId": 13382,
+      "anilistId": 202079,
+      "title": "Uncle's Obsession with Cute Things",
+      "poster": "https://u.livechart.me/anime/13382/poster_image/9a97baef628390584d1b8c2fde34adbf.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797166800
+    },
+    {
+      "livechartId": 13344,
+      "anilistId": 199426,
+      "title": "HOTEL INHUMANS Season 2",
+      "poster": "https://u.livechart.me/anime/13344/poster_image/1d9118e2201b5198a8f08e0cd983c1aa.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797173100
+    },
+    {
+      "livechartId": 13801,
+      "anilistId": 216895,
+      "title": "Welsh & Shedar",
+      "poster": "https://u.livechart.me/anime/13801/poster_image/5125ed3f937cb9d75be915b5e553a27d.webp/large.jpg",
+      "nextEpisode": null,
+      "nextAiringAt": null
+    },
+    {
+      "livechartId": 13701,
+      "anilistId": 213658,
+      "title": "Ace of the Diamond act II -Second Season- Cour 2",
+      "poster": "https://u.livechart.me/anime/13701/poster_image/a6c2bf514cf7990d29453b4b08bb09fc.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797150600
+    },
+    {
+      "livechartId": 12775,
+      "anilistId": 179876,
+      "title": "DARK MACHINE THE ANIMATION",
+      "poster": "https://u.livechart.me/anime/12775/poster_image/c836923433dd08a8ca280ad81d9afb3b.webp/large.jpg",
+      "nextEpisode": 9,
+      "nextAiringAt": 1796748300
+    },
+    {
+      "livechartId": 13740,
+      "anilistId": 214703,
+      "title": "Ghost Meets Gal!",
+      "poster": "https://u.livechart.me/anime/13740/poster_image/882f47a3930537211977e838af441887.webp/large.jpg",
+      "nextEpisode": 12,
+      "nextAiringAt": 1797030000
+    },
+    {
+      "livechartId": 13656,
+      "anilistId": 213068,
+      "title": "Dandivine",
+      "poster": "https://u.livechart.me/anime/13656/poster_image/b65eb990e5ecd9fd7ebe8aeb9e7907a3.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796830200
+    },
+    {
+      "livechartId": 13790,
+      "anilistId": 217782,
+      "title": "My Girlfriend's Friend Mini Anime",
+      "poster": "https://u.livechart.me/anime/13790/poster_image/59a967ceea471c93d4b1f1d5b6abd9bc.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797177900
+    },
+    {
+      "livechartId": 13092,
+      "anilistId": 187990,
+      "title": "Battle Spirits [Re] ZEKKAI NO KU",
+      "poster": "https://u.livechart.me/anime/13092/poster_image/62d2fc29d286dc09c87f0e9d7a9921b8.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797343200
+    },
+    {
+      "livechartId": 13405,
+      "anilistId": 202957,
+      "title": "Star Detective Precure!",
+      "poster": "https://u.livechart.me/anime/13405/poster_image/2ca5b912fdbc7b0a0ccce8dbd6b89cf6.webp/large.jpg",
+      "nextEpisode": 45,
+      "nextAiringAt": 1797118200
+    },
+    {
+      "livechartId": 13330,
+      "anilistId": 199068,
+      "title": "The Prince of Tennis II U-17 WORLD CUP: Final Member Selection Match",
+      "poster": "https://u.livechart.me/anime/13330/poster_image/a1423f0cc7b261c9acf4081bd6627353.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796828400
+    },
+    {
+      "livechartId": 1480,
+      "anilistId": 8687,
+      "title": "Doraemon (2005)",
+      "poster": "https://u.livechart.me/anime/1480/poster_image/52ea5dd32b4fe2a892dc6b269583bcc5.jpg/large.jpg",
+      "nextEpisode": 859,
+      "nextAiringAt": 1797062400
+    },
+    {
+      "livechartId": 12038,
+      "anilistId": 165159,
+      "title": "BEYBLADE X",
+      "poster": "https://u.livechart.me/anime/12038/poster_image/0ebdf64f953a45f39588c49c06cfec32.webp/large.jpg",
+      "nextEpisode": 144,
+      "nextAiringAt": 1796983200
+    },
+    {
+      "livechartId": 13792,
+      "anilistId": 217126,
+      "title": "Detective Conan: The Counterfeit Crime Case of Ultra 30",
+      "poster": "https://u.livechart.me/anime/13792/poster_image/8a8ef591839f33cbf8f0267159c619b0.webp/large.jpg",
+      "nextEpisode": null,
+      "nextAiringAt": null
+    },
+    {
+      "livechartId": 1608,
+      "anilistId": 966,
+      "title": "Shin Chan",
+      "poster": "https://u.livechart.me/anime/1608/poster_image/46d811d4395ac79cd2965be24a726839.jpg/large.jpg",
+      "nextEpisode": 1365,
+      "nextAiringAt": 1797060600
+    },
+    {
+      "livechartId": 13448,
+      "anilistId": 216557,
+      "title": "KERORO☆",
+      "poster": "https://u.livechart.me/anime/13448/poster_image/807157ebfa57a34865c4128b901a10eb.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797035400
+    },
+    {
+      "livechartId": 13789,
+      "anilistId": 218217,
+      "title": "I'm Dating a Dark Summoner Mini Anime",
+      "poster": "https://u.livechart.me/anime/13789/poster_image/1e41341d6f857fce8f93ffba4c32fea0.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797178800
+    },
+    {
+      "livechartId": 12975,
+      "anilistId": 185646,
+      "title": "Koupen Chan",
+      "poster": "https://u.livechart.me/anime/12975/poster_image/cd89b1872404a2b0cba9216b40c91a0f.webp/large.jpg",
+      "nextEpisode": 88,
+      "nextAiringAt": 1797116400
+    },
+    {
+      "livechartId": 13544,
+      "anilistId": 209032,
+      "title": "Magical Sisters LuluttoLilly Cour 2",
+      "poster": "https://u.livechart.me/anime/13544/poster_image/21433fadb546720fdcb609f6c800c009.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797168600
+    },
+    {
+      "livechartId": 13599,
+      "anilistId": 214536,
+      "title": "CARDFIGHT!! VANGUARD Divinez: Parallactic Fate",
+      "poster": "https://u.livechart.me/anime/13599/poster_image/5b912a7c8b49f855bf7e73288855f0ed.webp/large.jpg",
+      "nextEpisode": null,
+      "nextAiringAt": null
+    },
+    {
+      "livechartId": 1484,
+      "anilistId": 6149,
+      "title": "Chibi Maruko-chan (1995)",
+      "poster": "https://u.livechart.me/anime/1484/poster_image/53070a09891f452ffefc030060dfa5c5.png/large.jpg",
+      "nextEpisode": 1560,
+      "nextAiringAt": 1797152400
+    },
+    {
+      "livechartId": 13492,
+      "anilistId": 206523,
+      "title": "Onegai AIPRI",
+      "poster": "https://u.livechart.me/anime/13492/poster_image/78962e9555da9f268b489368189e9a45.webp/large.jpg",
+      "nextEpisode": 37,
+      "nextAiringAt": 1797121800
+    },
+    {
+      "livechartId": 9317,
+      "anilistId": 1199,
+      "title": "NINJABOY RANTARO",
+      "poster": "https://u.livechart.me/anime/9317/poster_image/ee0c549921bc7c2bd927eadbde460077.webp/large.jpg",
+      "nextEpisode": 2685,
+      "nextAiringAt": 1796723400
+    },
+    {
+      "livechartId": 12891,
+      "anilistId": 183231,
+      "title": "RILAKKUMA",
+      "poster": "https://u.livechart.me/anime/12891/poster_image/cf1a018f98e5d42cf2c93d456027a321.webp/large.jpg",
+      "nextEpisode": 36,
+      "nextAiringAt": 1797035100
+    },
+    {
+      "livechartId": 13674,
+      "anilistId": 213359,
+      "title": "Theatre of Darkness: Yamishibai 17",
+      "poster": "https://u.livechart.me/anime/13674/poster_image/bf5e6ee2e6e307cdd29cec6995ddcffc.webp/large.jpg",
+      "nextEpisode": null,
+      "nextAiringAt": null
+    },
+    {
+      "livechartId": 13431,
+      "anilistId": 204269,
+      "title": "Little Shark's Day Out Season 2",
+      "poster": "https://u.livechart.me/anime/13431/poster_image/7df533f76419092d1dbb7bda26f42a60.webp/large.jpg",
+      "nextEpisode": 36,
+      "nextAiringAt": 1797112800
+    },
+    {
+      "livechartId": 10885,
+      "anilistId": 142274,
+      "title": "Ninjala",
+      "poster": "https://u.livechart.me/anime/10885/poster_image/f317ecf5a83bcae3074dca0aaeb64989.webp/large.jpg",
+      "nextEpisode": 246,
+      "nextAiringAt": 1797028200
+    },
+    {
+      "livechartId": 1483,
+      "anilistId": 2406,
+      "title": "Mrs. Sazae",
+      "poster": "https://u.livechart.me/anime/1483/poster_image/8f2dafdd473cb9b0d16d4d24a6730862.jpg/large.jpg",
+      "nextEpisode": 2860,
+      "nextAiringAt": 1797154200
+    },
+    {
+      "livechartId": 11428,
+      "anilistId": 1960,
+      "title": "Sore Ike! Anpanman",
+      "poster": "https://u.livechart.me/anime/11428/poster_image/118830ab359a6d600bde01ba6a78c2de.webp/large.jpg",
+      "nextEpisode": 1755,
+      "nextAiringAt": 1796954100
+    },
+    {
+      "livechartId": 1966,
+      "anilistId": 21552,
+      "title": "Bono Bono",
+      "poster": "https://u.livechart.me/anime/1966/poster_image/d16566d5a5802d8d1fa288ff0740bb26.png/large.jpg",
+      "nextEpisode": 542,
+      "nextAiringAt": 1797020520
+    },
+    {
+      "livechartId": 13453,
+      "anilistId": 194207,
+      "title": "PANDOROBO",
+      "poster": "https://u.livechart.me/anime/13453/poster_image/75556b56446ac87e0845f5f1243f192e.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1796982000
+    },
+    {
+      "livechartId": 10106,
+      "anilistId": 18941,
+      "title": "Shimajiro: A Wonderful Adventure",
+      "poster": "https://u.livechart.me/anime/10106/poster_image/d4d678d65a5ebadc682b0e19f0fbd0ed.jpg/large.jpg",
+      "nextEpisode": 749,
+      "nextAiringAt": 1797031800
+    },
+    {
+      "livechartId": 13632,
+      "anilistId": 212308,
+      "title": "Babies of Bread",
+      "poster": "https://u.livechart.me/anime/13632/poster_image/46667642e2e3d0341b4b666b87ed0273.jpg/large.jpg",
+      "nextEpisode": 24,
+      "nextAiringAt": 1797031800
+    },
+    {
+      "livechartId": 13566,
+      "anilistId": 209709,
+      "title": "Sirotan (TV)",
+      "poster": "https://u.livechart.me/anime/13566/poster_image/02ea12a715a49902a141b5a8e9077434.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797060540
+    },
+    {
+      "livechartId": 13735,
+      "anilistId": 218008,
+      "title": "Chibi Godzilla Raids Again Season 4",
+      "poster": "https://u.livechart.me/anime/13735/poster_image/af7f95ed42629c05ebf14424981e9e6e.webp/large.jpg",
+      "nextEpisode": 19,
+      "nextAiringAt": 1796767500
+    },
+    {
+      "livechartId": 13537,
+      "anilistId": 217787,
+      "title": "Pop Pap Polters",
+      "poster": "https://u.livechart.me/anime/13537/poster_image/cac63b72e59b73cfc3ec3b87f1e68b48.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1797123600
+    },
+    {
+      "livechartId": 13669,
+      "anilistId": 213298,
+      "title": "yuruyuru zukan: The Lo-fi creatures Guide",
+      "poster": "https://u.livechart.me/anime/13669/poster_image/a56852c7f8180fee3462931bc63105d6.webp/large.jpg",
+      "nextEpisode": 11,
+      "nextAiringAt": 1797112800
+    },
+    {
+      "livechartId": 13749,
+      "anilistId": 214593,
+      "title": "Yusanchi! from Yu-hachi",
+      "poster": "https://u.livechart.me/anime/13749/poster_image/6ff95a811f20313aacf59465b3ba0ec0.webp/large.jpg",
+      "nextEpisode": 20,
+      "nextAiringAt": 1796972400
+    },
+    {
+      "livechartId": 13450,
+      "anilistId": 204698,
+      "title": "GelPiyo",
+      "poster": "https://u.livechart.me/anime/13450/poster_image/6ad5d6229b233380551260b48f532e21.webp/large.jpg",
+      "nextEpisode": 18,
+      "nextAiringAt": 1796820840
+    },
+    {
+      "livechartId": 13800,
+      "anilistId": 217577,
+      "title": "Mazenchu",
+      "poster": "https://u.livechart.me/anime/13800/poster_image/27e5b7f9644f23d3f8ea6b6e72863844.webp/large.jpg",
+      "nextEpisode": 10,
+      "nextAiringAt": 1796777400
+    }
+  ]
+}

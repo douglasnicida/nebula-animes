@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "profiles": {
+      ".read": "auth != null",
+      "$profileId": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['id', 'name', 'avatar', 'is_default', 'created_at', 'updated_at']) && newData.child('id').val() === $profileId && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 32 && newData.child('avatar').isString()"
+      }
+    },
+    "progress": {
+      "$profileId": {
+        ".read": "auth != null",
+        "$episodeKey": {
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['accessed', 'currentTime', 'updatedAt']) && newData.child('accessed').isBoolean() && newData.child('currentTime').isNumber() && newData.child('currentTime').val() >= 0 && newData.child('updatedAt').isNumber()"
+        }
+      }
+    },
+    "settings": {
+      "defaultProfileId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (newData.val() === null || root.child('profiles').child(newData.val()).exists())"
+      }
+    },
+    "system": {
+      "migrations": {
+        "supabase-import-v1": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    },
+    "rooms": {
+      "$roomId": {
+        ".read": "auth != null && data.exists()",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('createdAt').isNumber()) || (data.exists() && data.child('hostUid').val() === auth.uid && !newData.exists()))",
+        "animeId": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "episode": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "hostUid": { ".write": "auth != null && data.val() === auth.uid" },
+        "playing": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "currentTime": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "updatedAt": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "createdAt": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "participants": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name', 'joinedAt']) && newData.child('name').isString() && newData.child('joinedAt').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}
