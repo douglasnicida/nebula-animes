@@ -75,7 +75,13 @@ const saoPauloTimeZone = 'America/Sao_Paulo'
 const episodeProgressStorageKey = 'nebula-episode-progress'
 const activeProfileStorageKey = 'nebula-active-profile'
 const legacyProgressMigratedKey = 'nebula-legacy-progress-migrated'
-const profileAvatars = ['🌙', '🐱', '🦊', '🐼', '🐸', '🐰', '🐯', '⭐', '🌸', '🦄', '🐺', '🦉']
+const profileAvatarGroups = [
+  { label: 'Heróis', avatars: ['🦸🏻‍♀️', '🦸🏻‍♂️', '🦹🏻‍♀️', '🦹🏻‍♂️', '🛡️', '⚡'] },
+  { label: 'Princesas e magia', avatars: ['👸🏻', '🤴🏻', '👑', '🧚🏻‍♀️', '🧚🏻‍♂️', '🧜🏻‍♀️', '🧜🏻‍♂️', '🪄'] },
+  { label: 'Aventureiros', avatars: ['🧙🏻‍♀️', '🧙🏻‍♂️', '🧝🏻‍♀️', '🧝🏻‍♂️', '🥷', '🏹', '🗡️', '🐉'] },
+  { label: 'Mascotes e espaço', avatars: ['🌙', '🐱', '🦊', '🐼', '🐸', '🐰', '🐯', '⭐', '🌸', '🦄', '🐺', '🦉'] },
+]
+const profileAvatars = profileAvatarGroups.flatMap(group => group.avatars)
 const iframePriorityHint = { fetchpriority: 'high' } as unknown as React.IframeHTMLAttributes<HTMLIFrameElement>
 const fillerRangesByAnimeId = narutoFillers as unknown as Record<string, [number, number][]>
 let animeEmbedSdkPromise: Promise<AnimeEmbedSdk> | null = null
@@ -402,6 +408,7 @@ export default function App() {
   const [profileAvatarDraft, setProfileAvatarDraft] = useState(profileAvatars[0])
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
+  const [profileEditorMessage, setProfileEditorMessage] = useState('')
   const [firebaseUid, setFirebaseUid] = useState('')
   const [roomId, setRoomId] = useState('')
   const [roomState, setRoomState] = useState<WatchRoomState | null>(null)
@@ -551,6 +558,7 @@ export default function App() {
     setEditingProfile(profile || null)
     setProfileNameDraft(profile?.name || '')
     setProfileAvatarDraft(profile?.avatar || profileAvatars[0])
+    setProfileEditorMessage('')
     setProfileEditorOpen(true)
   }
 
@@ -559,6 +567,7 @@ export default function App() {
     const name = profileNameDraft.trim()
     if (!name) return
     setProfileBusy(true)
+    setProfileEditorMessage('')
     try {
       const now = new Date().toISOString()
       const profile: Profile = {
@@ -578,8 +587,17 @@ export default function App() {
       if (!activeProfile || editingProfile?.id === activeProfile.id) selectProfile(profile)
       setProfileEditorOpen(false)
       setProfileMessage('')
-    } catch {
-      setProfileMessage('Não foi possível salvar esse perfil. Tente novamente.')
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      if (/Firebase ainda não foi configurado/i.test(detail)) {
+        setProfileEditorMessage('O Firebase não está configurado neste deploy. Confira as variáveis VITE_FIREBASE_* do GitHub e publique novamente.')
+      } else if (/permission.?denied|permission-denied/i.test(detail)) {
+        setProfileEditorMessage('O Firebase recusou a gravação. Publique database.rules.json no Realtime Database e confirme que o login anônimo está habilitado.')
+      } else if (/auth\/operation-not-allowed/i.test(detail)) {
+        setProfileEditorMessage('Habilite o login anônimo em Firebase → Authentication → Sign-in method e tente novamente.')
+      } else {
+        setProfileEditorMessage(`Não foi possível salvar o perfil. ${detail}`)
+      }
     } finally {
       setProfileBusy(false)
     }
@@ -1182,9 +1200,13 @@ export default function App() {
       <form className="profile-editor-dialog" onSubmit={saveProfileDraft}>
         <button type="button" className="watch-room-close" aria-label="Fechar" onClick={()=>setProfileEditorOpen(false)}><X size={17}/></button>
         <p className="eyebrow">PERFIS</p><h2>{editingProfile ? 'Editar perfil' : 'Novo perfil'}</h2>
-        <label htmlFor="profile-name">Nome</label><input id="profile-name" maxLength={32} value={profileNameDraft} onChange={event=>setProfileNameDraft(event.target.value)} autoFocus required/>
-        <span className="profile-avatar-label">Escolha uma imagem</span><div className="profile-avatar-options">{profileAvatars.map(avatar=><button type="button" key={avatar} className={profileAvatarDraft === avatar ? 'chosen' : ''} onClick={()=>setProfileAvatarDraft(avatar)} aria-label={`Avatar ${avatar}`}>{avatar}</button>)}</div>
-        <button className="profile-save-button" disabled={profileBusy || !profileNameDraft.trim()}>{profileBusy ? 'Salvando…' : 'Salvar perfil'}</button>
+        <label htmlFor="profile-name">Nome</label><input id="profile-name" maxLength={32} value={profileNameDraft} onChange={event=>{setProfileNameDraft(event.target.value);setProfileEditorMessage('')}} autoFocus required/>
+        <span className="profile-avatar-label">Escolha um avatar</span>
+        <div className="profile-avatar-groups">{profileAvatarGroups.map(group=><section className="profile-avatar-group" key={group.label} aria-label={group.label}>
+          <h3>{group.label}</h3><div className="profile-avatar-options">{group.avatars.map((avatar,index)=><button type="button" key={avatar} className={profileAvatarDraft === avatar ? 'chosen' : ''} onClick={()=>{setProfileAvatarDraft(avatar);setProfileEditorMessage('')}} aria-label={`${group.label}, avatar ${index + 1}`} aria-pressed={profileAvatarDraft === avatar}>{avatar}</button>)}</div>
+        </section>)}</div>
+        {profileEditorMessage && <p className="profile-editor-message" role="alert">{profileEditorMessage}</p>}
+        <button type="submit" className="profile-save-button" disabled={profileBusy || !profileNameDraft.trim()}>{profileBusy ? 'Salvando…' : 'Salvar perfil'}</button>
       </form>
     </div>}
     {roomDialogOpen && <div className="resume-overlay watch-room-overlay">
