@@ -24,14 +24,6 @@
         ".write": "auth != null && (newData.val() === null || root.child('profiles').child(newData.val()).exists())"
       }
     },
-    "system": {
-      "migrations": {
-        "supabase-import-v1": {
-          ".read": "auth != null",
-          ".write": "auth != null"
-        }
-      }
-    },
     "rooms": {
       "$roomId": {
         ".read": "auth != null && data.exists()",

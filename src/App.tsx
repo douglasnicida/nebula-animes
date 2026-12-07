@@ -3,14 +3,10 @@ import { createPortal } from 'react-dom'
 import { Search, ChevronLeft, ChevronRight, Play, Star, Sparkles, RotateCw, ArrowLeft, Clock3, Check, ChevronDown, Plus, Pencil, Trash2, X, Users, Copy, Radio } from 'lucide-react'
 import liveChartIndex from './data/livechart-current-season.json'
 import narutoFillers from './data/naruto-fillers.json'
-import { supabase } from './utils/supabase'
-import { loadOrCreateInitialProfile, syncInitialProgress } from './utils/profileBootstrap'
 import {
   createWatchRoom,
   endWatchRoom,
   ensureAnonymousFirebaseUser,
-  hasLegacySupabaseImport,
-  importSupabaseSnapshotOnce,
   isFirebaseConfigured,
   joinWatchRoom,
   leaveWatchRoom,
@@ -45,7 +41,6 @@ type RecentEpisode = { id: number; airingAt: number; episode: number; media: Ani
 type EpisodeProgress = { accessed: boolean; currentTime: number; updatedAt: number }
 type PendingResume = { animeId: number; episode: number; seconds: number }
 type Profile = { id: string; name: string; avatar: string; is_default: boolean; created_at: string; updated_at: string }
-type RemoteEpisodeProgress = { profile_id: string; anime_id: number; episode: number; accessed: boolean; current_time: number; updated_at: string }
 type ScheduleEntry = {
   mal_id: number
   url: string
@@ -249,20 +244,6 @@ function mergeEpisodeProgress(...collections: Record<string, EpisodeProgress>[])
   }
   return merged
 }
-function toRemoteProgress(profileId: string, records: Record<string, EpisodeProgress>): RemoteEpisodeProgress[] {
-  return Object.entries(records).flatMap(([key, progress]) => {
-    const [animeId, episode] = key.split(':').map(Number)
-    if (!Number.isInteger(animeId) || !Number.isInteger(episode)) return []
-    return [{ profile_id: profileId, anime_id: animeId, episode, accessed: progress.accessed, current_time: progress.currentTime, updated_at: new Date(progress.updatedAt).toISOString() }]
-  })
-}
-function fromRemoteProgress(rows: RemoteEpisodeProgress[]): Record<string, EpisodeProgress> {
-  return Object.fromEntries(rows.map(row => [episodeProgressKey(row.anime_id, row.episode), {
-    accessed: row.accessed,
-    currentTime: Number(row.current_time) || 0,
-    updatedAt: Date.parse(row.updated_at) || 0,
-  }]))
-}
 function formatPlaybackTime(seconds: number) {
   const totalSeconds = Math.max(0, Math.floor(seconds))
   const hours = Math.floor(totalSeconds / 3600)
@@ -444,9 +425,6 @@ export default function App() {
   const firebaseUidRef = useRef('')
   const roomStateRef = useRef<WatchRoomState | null>(null)
   const animeEmbedPlayerRef = useRef<AnimeEmbedPlayer | null>(null)
-  const pendingProgressSync = useRef(new Map<string, RemoteEpisodeProgress>())
-  const progressSyncTimer = useRef<number | null>(null)
-  const progressSyncInFlight = useRef(false)
   activeProfileRef.current = activeProfile
   firebaseUidRef.current = firebaseUid
   roomStateRef.current = roomState
@@ -457,50 +435,15 @@ export default function App() {
   function getEpisodeProgress(animeId: number, episode: number) {
     return episodeProgress[episodeProgressKey(animeId, episode)] || null
   }
-  async function flushProgressSync() {
-    if (progressSyncTimer.current !== null) {
-      window.clearTimeout(progressSyncTimer.current)
-      progressSyncTimer.current = null
-    }
-    if (progressSyncInFlight.current || pendingProgressSync.current.size === 0) return
-    const batch = [...pendingProgressSync.current.entries()]
-    batch.forEach(([key]) => pendingProgressSync.current.delete(key))
-    progressSyncInFlight.current = true
-    const { error: syncError } = await supabase.from('episode_progress').upsert(batch.map(([, row]) => row), { onConflict: 'profile_id,anime_id,episode' })
-    progressSyncInFlight.current = false
-    if (syncError) {
-      batch.forEach(([key, row]) => pendingProgressSync.current.set(key, row))
-      setProfileMessage('Não foi possível sincronizar agora. O progresso continua salvo neste navegador.')
-    } else {
-      setProfileMessage('')
-    }
-    if (pendingProgressSync.current.size > 0) progressSyncTimer.current = window.setTimeout(() => void flushProgressSync(), 1000)
-  }
-  function queueProgressSync(profileId: string, animeId: number, episode: number, progress: EpisodeProgress) {
-    const key = `${profileId}:${animeId}:${episode}`
-    pendingProgressSync.current.set(key, {
-      profile_id: profileId,
-      anime_id: animeId,
-      episode,
-      accessed: progress.accessed,
-      current_time: progress.currentTime,
-      updated_at: new Date(progress.updatedAt).toISOString(),
-    })
-    if (progressSyncTimer.current === null) progressSyncTimer.current = window.setTimeout(() => void flushProgressSync(), 1500)
-  }
   function storeEpisodeProgress(records: Record<string, EpisodeProgress>, animeId: number, episode: number) {
     writeEpisodeProgress(records, currentProgressStorageKey())
     setEpisodeProgress(records)
     const profile = activeProfileRef.current
     const progress = records[episodeProgressKey(animeId, episode)]
-    if (profile && progress) {
-      if (firebaseUidRef.current) {
-        void writeFirebaseProgress(profile.id, animeId, episode, progress).catch(() => {
-          setProfileMessage('Não foi possível sincronizar com Firebase agora. O progresso continua salvo neste navegador.')
-        })
-      } else {
-        queueProgressSync(profile.id, animeId, episode, progress)
-      }
+    if (profile && progress && firebaseUidRef.current) {
+      void writeFirebaseProgress(profile.id, animeId, episode, progress).catch(() => {
+        setProfileMessage('Não foi possível sincronizar com Firebase agora. O progresso continua salvo neste navegador.')
+      })
     }
   }
   function broadcastRoomPlayback(playing: boolean, currentTime: number, animeId = animeDetail?.id || 0, episode = selectedEpisode) {
@@ -626,17 +569,8 @@ export default function App() {
         created_at: editingProfile?.created_at || now,
         updated_at: now,
       }
-      if (isFirebaseConfigured()) {
-        await saveFirebaseProfile(profile)
-        if (profile.is_default) await setFirebaseDefaultProfile(profile.id)
-      } else if (editingProfile) {
-        const { error: updateError } = await supabase.from('profiles').update({ name, avatar: profile.avatar, updated_at: now }).eq('id', profile.id)
-        if (updateError) throw updateError
-      } else {
-        const { data, error: insertError } = await supabase.from('profiles').insert({ name, avatar: profile.avatar, is_default: profile.is_default }).select('id,name,avatar,is_default,created_at,updated_at').single()
-        if (insertError) throw insertError
-        profile.id = (data as Profile).id
-      }
+      await saveFirebaseProfile(profile)
+      if (profile.is_default) await setFirebaseDefaultProfile(profile.id)
       const updatedProfiles = editingProfile
         ? profiles.map(item => item.id === profile.id ? { ...profile, is_default: item.is_default } : item)
         : [...profiles, profile]
@@ -653,11 +587,7 @@ export default function App() {
 
   async function makeDefaultProfile(profile: Profile) {
     try {
-      if (isFirebaseConfigured()) await setFirebaseDefaultProfile(profile.id)
-      else {
-        const { error: defaultError } = await supabase.rpc('set_default_profile', { profile_uuid: profile.id })
-        if (defaultError) throw defaultError
-      }
+      await setFirebaseDefaultProfile(profile.id)
       setProfiles(items => items.map(item => ({ ...item, is_default: item.id === profile.id })))
       setProfileMessage('')
     } catch {
@@ -673,18 +603,9 @@ export default function App() {
     setProfileBusy(true)
     try {
       const remaining = profiles.filter(item => item.id !== profile.id)
-      if (isFirebaseConfigured()) {
-        if (profile.is_default) await setFirebaseDefaultProfile(remaining[0].id)
-        const { removeFirebaseProfile } = await import('./utils/firebase')
-        await removeFirebaseProfile(profile.id)
-      } else {
-        if (profile.is_default) {
-          const { error: defaultError } = await supabase.rpc('set_default_profile', { profile_uuid: remaining[0].id })
-          if (defaultError) throw defaultError
-        }
-        const { error: deleteError } = await supabase.from('profiles').delete().eq('id', profile.id)
-        if (deleteError) throw deleteError
-      }
+      if (profile.is_default) await setFirebaseDefaultProfile(remaining[0].id)
+      const { removeFirebaseProfile } = await import('./utils/firebase')
+      await removeFirebaseProfile(profile.id)
       setProfiles(remaining)
       if (activeProfile?.id === profile.id) selectProfile(remaining.find(item => item.is_default) || remaining[0])
     } catch {
@@ -730,75 +651,31 @@ export default function App() {
       let savedProfileId = ''
       try { savedProfileId = localStorage.getItem(activeProfileStorageKey) || '' } catch { /* storage is optional */ }
       try {
-        if (isFirebaseConfigured()) {
-          const user = await ensureAnonymousFirebaseUser()
-          if (!alive) return
-          setFirebaseUid(user.uid)
+        const user = await ensureAnonymousFirebaseUser()
+        if (!alive) return
+        setFirebaseUid(user.uid)
 
-          try {
-            const imported = await hasLegacySupabaseImport()
-            if (!imported) {
-              const [profileResult, progressResult] = await Promise.all([
-                supabase.from('profiles').select('id,name,avatar,is_default,created_at,updated_at').order('created_at'),
-                supabase.from('episode_progress').select('profile_id,anime_id,episode,accessed,current_time,updated_at'),
-              ])
-              if (profileResult.error || progressResult.error) {
-                throw new Error(profileResult.error?.message || progressResult.error?.message || 'Não foi possível ler os dados antigos.')
-              }
-              await importSupabaseSnapshotOnce(
-                (profileResult.data || []) as Profile[],
-                (progressResult.data || []) as RemoteEpisodeProgress[],
-              )
-            }
-            if (alive) setProfileMessage('')
-          } catch {
-            if (alive) setProfileMessage('O Firebase conectou, mas a importação do Supabase ainda não terminou. Os dados antigos continuam preservados no Supabase.')
+        let { profiles: loadedProfiles, defaultProfileId } = await readFirebaseProfiles()
+        if (!loadedProfiles.length) {
+          const now = new Date().toISOString()
+          const newProfile: Profile = {
+            id: crypto.randomUUID(), name: 'Meu perfil', avatar: profileAvatars[0], is_default: true, created_at: now, updated_at: now,
           }
-
-          let { profiles: loadedProfiles, defaultProfileId } = await readFirebaseProfiles()
-          if (!loadedProfiles.length) {
-            const now = new Date().toISOString()
-            const newProfile: Profile = {
-              id: crypto.randomUUID(), name: 'Meu perfil', avatar: profileAvatars[0], is_default: true, created_at: now, updated_at: now,
-            }
-            await saveFirebaseProfile(newProfile)
-            await setFirebaseDefaultProfile(newProfile.id)
-            loadedProfiles = [newProfile]
-            defaultProfileId = newProfile.id
-          } else if (!defaultProfileId) {
-            const first = loadedProfiles[0]
-            await setFirebaseDefaultProfile(first.id)
-            defaultProfileId = first.id
-            loadedProfiles = loadedProfiles.map(profile => ({ ...profile, is_default: profile.id === defaultProfileId }))
-          }
-          if (!alive) return
-          setProfiles(loadedProfiles)
-          const initialProfile = loadedProfiles.find(profile => profile.id === savedProfileId)
-            || loadedProfiles.find(profile => profile.id === defaultProfileId)
-            || loadedProfiles[0]
-          setActiveProfile(initialProfile)
-          setProfilePickerOpen(!savedProfileId)
-          try { localStorage.setItem(activeProfileStorageKey, initialProfile.id) } catch { /* storage is optional */ }
-          return
+          await saveFirebaseProfile(newProfile)
+          await setFirebaseDefaultProfile(newProfile.id)
+          loadedProfiles = [newProfile]
+          defaultProfileId = newProfile.id
+        } else if (!defaultProfileId) {
+          const first = loadedProfiles[0]
+          await setFirebaseDefaultProfile(first.id)
+          defaultProfileId = first.id
+          loadedProfiles = loadedProfiles.map(profile => ({ ...profile, is_default: profile.id === defaultProfileId }))
         }
-
-        const { profiles: loadedProfiles, profile: initialProfile } = await loadOrCreateInitialProfile({
-          loadProfiles: async () => {
-            const { data, error } = await supabase.from('profiles')
-              .select('id,name,avatar,is_default,created_at,updated_at')
-              .order('created_at')
-            return { data: data as Profile[] | null, error }
-          },
-          createDefaultProfile: async () => {
-            const { data, error } = await supabase.from('profiles')
-              .insert({ name: 'Meu perfil', avatar: profileAvatars[0], is_default: true })
-              .select('id,name,avatar,is_default,created_at,updated_at')
-              .single()
-            return { data: data as Profile | null, error }
-          },
-        }, savedProfileId)
         if (!alive) return
         setProfiles(loadedProfiles)
+        const initialProfile = loadedProfiles.find(profile => profile.id === savedProfileId)
+          || loadedProfiles.find(profile => profile.id === defaultProfileId)
+          || loadedProfiles[0]
         if (initialProfile) {
           setActiveProfile(initialProfile)
           setProfilePickerOpen(!savedProfileId)
@@ -808,9 +685,7 @@ export default function App() {
         }
         setProfileMessage('')
       } catch {
-        if (alive) setProfileMessage(isFirebaseConfigured()
-          ? 'Não foi possível conectar ao Firebase. Confira as variáveis e as regras do Realtime Database.'
-          : 'Não foi possível inicializar os perfis. Aplique as migrations do Supabase e recarregue.')
+        if (alive) setProfileMessage('Não foi possível conectar ao Firebase. Confira as variáveis, a autenticação anônima e as regras do Realtime Database.')
       } finally {
         if (alive) setProfilesLoading(false)
       }
@@ -826,78 +701,26 @@ export default function App() {
     const storageKey = profileProgressStorageKey(profile.id)
     const cachedRecords = readEpisodeProgress(storageKey)
     let legacyRecords: Record<string, EpisodeProgress> = {}
-    let migrationComplete = false
-    let storage: Storage | null = null
     try {
-      storage = window.localStorage
-      migrationComplete = storage.getItem(legacyProgressMigratedKey) === 'true'
+      const migrationComplete = window.localStorage.getItem(legacyProgressMigratedKey) === 'true'
       if (!migrationComplete) legacyRecords = readEpisodeProgress()
     } catch { /* local cache is optional */ }
     setEpisodeProgress(mergeEpisodeProgress(cachedRecords, legacyRecords))
-    if (isFirebaseConfigured()) {
-      const unsubscribe = subscribeToProfileProgress(profile.id, remoteRecords => {
-        if (!alive) return
-        const merged = mergeEpisodeProgress(cachedRecords, legacyRecords, remoteRecords)
-        setEpisodeProgress(merged)
-        writeEpisodeProgress(merged, storageKey)
-        const remoteNewer = Object.entries(merged).filter(([key, value]) => !remoteRecords[key] || value.updatedAt > remoteRecords[key].updatedAt)
-        for (const [key, progress] of remoteNewer) {
-          const [animeId, episode] = key.split(':').map(Number)
-          if (Number.isInteger(animeId) && Number.isInteger(episode)) {
-            void writeFirebaseProgress(profile.id, animeId, episode, progress)
-          }
-        }
-        try { localStorage.setItem(legacyProgressMigratedKey, 'true') } catch { /* optional */ }
-      })
-      return () => { alive = false; unsubscribe() }
-    }
-    async function loadProfileProgress() {
-      const { data, error: loadError } = await supabase.from('episode_progress')
-        .select('profile_id,anime_id,episode,accessed,current_time,updated_at')
-        .eq('profile_id', profile.id)
+    const unsubscribe = subscribeToProfileProgress(profile.id, remoteRecords => {
       if (!alive) return
-      if (loadError) {
-        setProfileMessage('O progresso local está disponível, mas não foi possível ler o Supabase. Confira a migration inicial e tente novamente.')
-        return
-      }
-      const remoteRecords = fromRemoteProgress((data || []) as RemoteEpisodeProgress[])
       const merged = mergeEpisodeProgress(cachedRecords, legacyRecords, remoteRecords)
       setEpisodeProgress(merged)
       writeEpisodeProgress(merged, storageKey)
-      const remoteByKey = remoteRecords
-      const localNewer = Object.fromEntries(Object.entries(merged).filter(([key, value]) => !remoteByKey[key] || value.updatedAt > remoteByKey[key].updatedAt))
-      const localRows = toRemoteProgress(profile.id, localNewer)
-      if (!migrationComplete && storage) {
-        try {
-          await syncInitialProgress(storage, legacyProgressMigratedKey, localRows, async rows => {
-            const { error: syncError } = await supabase.from('episode_progress')
-              .upsert(rows, { onConflict: 'profile_id,anime_id,episode' })
-            return { error: syncError }
-          })
-          if (alive) setProfileMessage('')
-        } catch {
-          if (!alive) return
-          setProfileMessage('O progresso continua salvo neste navegador, mas não foi possível migrá-lo para o Supabase. A sincronização será tentada novamente.')
-          for (const row of localRows) {
-            queueProgressSync(profile.id, row.anime_id, row.episode, {
-              accessed: row.accessed,
-              currentTime: row.current_time,
-              updatedAt: Date.parse(row.updated_at),
-            })
-          }
-        }
-      } else if (localRows.length > 0) {
-        for (const row of localRows) {
-          queueProgressSync(profile.id, row.anime_id, row.episode, {
-            accessed: row.accessed,
-            currentTime: row.current_time,
-            updatedAt: Date.parse(row.updated_at),
-          })
+      const remoteNewer = Object.entries(merged).filter(([key, value]) => !remoteRecords[key] || value.updatedAt > remoteRecords[key].updatedAt)
+      for (const [key, progress] of remoteNewer) {
+        const [animeId, episode] = key.split(':').map(Number)
+        if (Number.isInteger(animeId) && Number.isInteger(episode)) {
+          void writeFirebaseProgress(profile.id, animeId, episode, progress)
         }
       }
-    }
-    void loadProfileProgress()
-    return () => { alive = false }
+      try { localStorage.setItem(legacyProgressMigratedKey, 'true') } catch { /* optional */ }
+    })
+    return () => { alive = false; unsubscribe() }
   }, [activeProfile?.id])
 
   useEffect(() => {

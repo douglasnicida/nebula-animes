@@ -106,11 +106,6 @@ export async function readFirebaseProfiles() {
   return { profiles, defaultProfileId }
 }
 
-export async function hasLegacySupabaseImport() {
-  const snapshot = await get(ref(getFirebaseDatabase(), 'system/migrations/supabase-import-v1'))
-  return snapshot.exists()
-}
-
 export function getDefaultProfileRef() {
   return ref(getFirebaseDatabase(), 'settings/defaultProfileId')
 }
@@ -141,32 +136,6 @@ export function subscribeToProfileProgress(profileId: string, listener: (records
     }
     listener(records)
   })
-}
-
-export async function importSupabaseSnapshotOnce(
-  profiles: FirebaseProfile[],
-  progressRows: Array<{ profile_id: string; anime_id: number; episode: number; accessed: boolean; current_time: number; updated_at: string }>,
-) {
-  const db = getFirebaseDatabase()
-  const marker = ref(db, 'system/migrations/supabase-import-v1')
-  const alreadyImported = await new Promise<boolean>(resolve => onValue(marker, snapshot => resolve(snapshot.exists()), { onlyOnce: true }))
-  if (alreadyImported) return false
-
-  const writes: Record<string, unknown> = {}
-  for (const profile of profiles) {
-    writes[`profiles/${profile.id}`] = profile
-    if (profile.is_default) writes['settings/defaultProfileId'] = profile.id
-  }
-  for (const row of progressRows) {
-    writes[`progress/${row.profile_id}/${row.anime_id}_${row.episode}`] = {
-      accessed: row.accessed,
-      currentTime: Number(row.current_time) || 0,
-      updatedAt: Date.parse(row.updated_at) || 0,
-    }
-  }
-  if (Object.keys(writes).length) await update(ref(db), writes)
-  await set(marker, { importedAt: Date.now(), profileCount: profiles.length, progressCount: progressRows.length })
-  return true
 }
 
 export async function saveFirebaseProfile(profile: FirebaseProfile) {

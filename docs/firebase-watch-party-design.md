@@ -3,13 +3,13 @@
 ## Approaches
 
 - Firebase Realtime Database for profiles, episode progress, room state, and presence. One provider and browser SDK, with built-in listeners and anonymous authentication. **Selected** because it directly addresses the Free-tier pause concern and fits this small, collaborative data set.
-- Supabase plus a realtime vendor such as Ably or Pusher. Good separation, but the existing Supabase project can still pause and make saved progress unavailable.
+- Firebase Realtime Database. One backend stores profiles, episode progress, and watch-room playback state, which keeps shared sessions simple for this project.
 - MongoDB Atlas plus a realtime server. Adds a server and a second service; Atlas Free also pauses after longer inactivity, so it does not remove the underlying problem.
 
 ## Data and behavior
 
 - Anonymous Firebase Auth runs without a login screen. Database rules require an authenticated client.
-- Keep profile IDs stable and migrate profiles and episode progress from Supabase once. Keep the Supabase data intact as a fallback until the Firebase project has been configured and the imported records are confirmed.
+- Profiles and episode progress are stored in Firebase Realtime Database. The app also keeps a local browser cache for quick reads and offline continuity.
 - Store progress under a profile and anime/episode key. Keep a local cache for fast startup and offline playback; sync updates to Realtime Database.
 - Each watch room has an unguessable ID, a host, current anime/episode, play state, media position and server timestamp, plus participant presence. Only the host changes playback state; participants may join/leave.
 - Clients load the episode independently in the existing AnimeEmbed iframe. Realtime carries controls and periodic position snapshots, never video segments.
@@ -17,7 +17,7 @@
 
 ## Setup boundary
 
-This repository can provide the Firebase SDK integration, database rules and migration path. A Firebase project must still be created/configured, Realtime Database and anonymous sign-in enabled, and the Firebase web config plus database URL added to `.env.local`. Until then, retain the existing Supabase path so the app and saved data continue working.
+The app uses Firebase Realtime Database, Firebase anonymous authentication, and database rules. Create/configure a Firebase project, enable Realtime Database and anonymous sign-in, then add the Firebase web config and database URL to `.env.local` as described in `firebase-setup.md`.
 
 ## Alternatives not included
 
