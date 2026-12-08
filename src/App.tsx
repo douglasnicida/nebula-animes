@@ -405,6 +405,7 @@ export default function App() {
   const lastRoomBroadcastAt = useRef(0)
   const lastAppliedRoomUpdate = useRef(0)
   const roomPlaybackCommandEcho = useRef<{ playing: boolean; until: number } | null>(null)
+  const roomSeekCommandEcho = useRef<{ time: number; until: number } | null>(null)
   const playerIsPlaying = useRef(false)
   const [pendingResume, setPendingResume] = useState<PendingResume | null>(null)
   const [playerSrc, setPlayerSrc] = useState('')
@@ -933,6 +934,19 @@ export default function App() {
       if (message.name === 'pause') {
         storeEpisodeProgress(markEpisodeAccessed(animeId, episode, currentProgressStorageKey()), animeId, episode)
       }
+      if (message.name === 'seeked') {
+        const currentTime = Number(message.data?.currentTime ?? message.data?.time)
+        if (!Number.isFinite(currentTime) || currentTime < 0) return
+        lastPlayerProgressTime.current = currentTime
+        storeEpisodeProgress(saveEpisodeTime(animeId, episode, currentTime, currentProgressStorageKey()), animeId, episode)
+        const echo = roomSeekCommandEcho.current
+        const isRoomCommandEcho = echo && echo.until >= Date.now() && Math.abs(echo.time - currentTime) <= 2.5
+        if (isRoomCommandEcho) roomSeekCommandEcho.current = null
+        else {
+          const roomPlayback = roomStateRef.current?.playback
+          broadcastRoomControl(roomPlayback?.playing ?? playerIsPlaying.current, currentTime, animeId, episode)
+        }
+      }
       if (message.name === 'progress') {
         const currentTime = Number(message.data?.currentTime ?? message.data?.time)
         if (!Number.isFinite(currentTime) || currentTime < 0) return
@@ -962,6 +976,7 @@ export default function App() {
     setPlayerControlReady(false)
     playerIsPlaying.current = false
     roomPlaybackCommandEcho.current = null
+    roomSeekCommandEcho.current = null
   }, [playerSrc, playerRetry])
 
   useEffect(() => {
@@ -986,12 +1001,13 @@ export default function App() {
         return
       }
       if (playback.updatedBy === firebaseUidRef.current) return
-      if (playerStatus !== 'ready' || !playerControlReady || playback.updatedAt <= lastAppliedRoomUpdate.current) return
+      if ((playerStatus !== 'ready' && playerStatus !== 'playing') || !playerControlReady || playback.updatedAt <= lastAppliedRoomUpdate.current) return
       lastAppliedRoomUpdate.current = playback.updatedAt
       const elapsed = playback.playing ? Math.max(0, Date.now() - playback.updatedAt) / 1000 : 0
       const expectedTime = playback.currentTime + elapsed
       const localTime = lastPlayerProgressTime.current || 0
       if (Math.abs(expectedTime - localTime) > 2.5) {
+        roomSeekCommandEcho.current = { time: expectedTime, until: Date.now() + 1500 }
         sendAniEmbedCommand('seek', { time: expectedTime })
       }
       if (playerIsPlaying.current !== playback.playing) {
