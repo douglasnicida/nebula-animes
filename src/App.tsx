@@ -74,6 +74,7 @@ const episodePageSize = 30
 const saoPauloTimeZone = 'America/Sao_Paulo'
 const episodeProgressStorageKey = 'nebula-episode-progress'
 const activeProfileStorageKey = 'nebula-active-profile'
+const activeWatchRoomStorageKey = 'nebula-active-watch-room'
 const legacyProgressMigratedKey = 'nebula-legacy-progress-migrated'
 const profileAvatarGroups = [
   { label: 'Heróis', avatars: ['🦸🏻‍♀️', '🦸🏻‍♂️', '🦹🏻‍♀️', '🦹🏻‍♂️', '🛡️', '⚡'] },
@@ -391,6 +392,7 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [route, setRoute] = useState<Route>(readRoute)
+  const previousRoutePage = useRef<Route['page']>(route.page)
   const [recentPage, setRecentPage] = useState(1)
   const [hasMoreReleases, setHasMoreReleases] = useState(false)
   const [animeDetail, setAnimeDetail] = useState<Anime | null>(null)
@@ -457,39 +459,45 @@ export default function App() {
     const room = roomStateRef.current
     if (!room || room.hostUid !== firebaseUidRef.current || !animeId || episode < 1) return
     const now = Date.now()
-    const sameEpisode = room.animeId === animeId && room.episode === episode
-    if (sameEpisode && now - lastRoomBroadcastAt.current < 4000 && playing === room.playing) return
+    const playbackNow = room.playback
+    const sameEpisode = playbackNow?.animeId === animeId && playbackNow.episode === episode
+    if (sameEpisode && now - lastRoomBroadcastAt.current < 4000 && playing === playbackNow.playing) return
     lastRoomBroadcastAt.current = now
     const playback = { animeId, episode, playing, currentTime: Math.max(0, currentTime), updatedAt: now }
-    roomStateRef.current = { ...room, ...playback }
+    roomStateRef.current = { ...room, playback }
     setRoomState(roomStateRef.current)
     void writeWatchRoomPlayback(room.roomId, playback).catch(() => setRoomMessage('A conexão da sala caiu. O player continua funcionando localmente.'))
   }
 
   async function startWatchRoom() {
-    if (!firebaseUid || !animeDetail || selectedEpisode < 1) {
-      setRoomMessage('Abra um episódio e aguarde a conexão ao Firebase para criar uma sala.')
+    if (!firebaseUid) {
+      setRoomMessage('Aguarde a conexão ao Firebase e tente novamente.')
       return
     }
     setRoomBusy(true)
     setRoomMessage('')
     try {
-      const startAt = lastPlayerProgressTime.current ?? getEpisodeProgress(animeDetail.id, selectedEpisode)?.currentTime ?? 0
-      const createdRoomId = await createWatchRoom(animeDetail.id, selectedEpisode, firebaseUid, activeProfile?.name || 'Visitante', startAt)
+      const initialPlayback: WatchRoomState['playback'] = animeDetail && route.page === 'anime' && selectedEpisode > 0
+        ? {
+          animeId: animeDetail.id,
+          episode: selectedEpisode,
+          playing: playerStatus === 'playing',
+          currentTime: Math.max(0, lastPlayerProgressTime.current ?? getEpisodeProgress(animeDetail.id, selectedEpisode)?.currentTime ?? 0),
+          updatedAt: Date.now(),
+        }
+        : null
+      const createdRoomId = await createWatchRoom(firebaseUid, activeProfile?.name || 'Visitante', initialPlayback)
       const initialRoom: WatchRoomState = {
         roomId: createdRoomId,
-        animeId: animeDetail.id,
-        episode: selectedEpisode,
         hostUid: firebaseUid,
-        playing: false,
-        currentTime: startAt,
-        updatedAt: Date.now(),
         createdAt: Date.now(),
         participants: { [firebaseUid]: { name: activeProfile?.name || 'Visitante', joinedAt: Date.now() } },
+        playback: initialPlayback,
       }
       roomStateRef.current = initialRoom
       setRoomState(initialRoom)
       setRoomId(createdRoomId)
+      try { localStorage.setItem(activeWatchRoomStorageKey, createdRoomId) } catch { /* storage is optional */ }
       setRoomDialogOpen(false)
     } catch {
       setRoomMessage('Não foi possível criar a sala. Confira as regras do Realtime Database.')
@@ -510,10 +518,13 @@ export default function App() {
       roomStateRef.current = joinedRoom
       setRoomState(joinedRoom)
       setRoomId(joinedRoom.roomId)
+      try { localStorage.setItem(activeWatchRoomStorageKey, joinedRoom.roomId) } catch { /* storage is optional */ }
       setRoomDialogOpen(false)
-      const destination = `#anime/${joinedRoom.animeId}/episode/${joinedRoom.episode}`
-      if (window.location.hash === destination) requestEpisode(joinedRoom.animeId, joinedRoom.episode)
-      else window.location.hash = destination
+      if (joinedRoom.playback) {
+        const destination = `#anime/${joinedRoom.playback.animeId}/episode/${joinedRoom.playback.episode}`
+        if (window.location.hash === destination) requestEpisode(joinedRoom.playback.animeId, joinedRoom.playback.episode)
+        else window.location.hash = destination
+      }
     } catch (error) {
       setRoomMessage(error instanceof Error ? error.message : 'Não foi possível entrar na sala.')
     } finally {
@@ -527,6 +538,7 @@ export default function App() {
     setRoomId('')
     setRoomState(null)
     roomStateRef.current = null
+    try { localStorage.removeItem(activeWatchRoomStorageKey) } catch { /* storage is optional */ }
     if (currentRoom && uid) {
       if (currentRoom.hostUid === uid) await endWatchRoom(currentRoom.roomId).catch(() => undefined)
       else await leaveWatchRoom(currentRoom.roomId, uid).catch(() => undefined)
@@ -543,6 +555,14 @@ export default function App() {
     } catch {
       setRoomMessage(`Compartilhe este código: ${roomId}`)
     }
+  }
+
+  function selectDefaultProfile() {
+    const defaultProfile = profiles.find(profile => profile.is_default)
+    if (!defaultProfile || activeProfileRef.current?.id === defaultProfile.id) return
+    setActiveProfile(defaultProfile)
+    activeProfileRef.current = defaultProfile
+    try { localStorage.setItem(activeProfileStorageKey, defaultProfile.id) } catch { /* storage is optional */ }
   }
 
   function selectProfile(profile: Profile) {
@@ -607,6 +627,9 @@ export default function App() {
     try {
       await setFirebaseDefaultProfile(profile.id)
       setProfiles(items => items.map(item => ({ ...item, is_default: item.id === profile.id })))
+      setActiveProfile(profile)
+      activeProfileRef.current = profile
+      try { localStorage.setItem(activeProfileStorageKey, profile.id) } catch { /* storage is optional */ }
       setProfileMessage('')
     } catch {
       setProfileMessage('Não foi possível salvar o perfil padrão.')
@@ -666,8 +689,6 @@ export default function App() {
   useEffect(() => {
     let alive = true
     async function loadProfiles() {
-      let savedProfileId = ''
-      try { savedProfileId = localStorage.getItem(activeProfileStorageKey) || '' } catch { /* storage is optional */ }
       try {
         const user = await ensureAnonymousFirebaseUser()
         if (!alive) return
@@ -691,12 +712,12 @@ export default function App() {
         }
         if (!alive) return
         setProfiles(loadedProfiles)
-        const initialProfile = loadedProfiles.find(profile => profile.id === savedProfileId)
-          || loadedProfiles.find(profile => profile.id === defaultProfileId)
+        const initialProfile = loadedProfiles.find(profile => profile.id === defaultProfileId)
+          || loadedProfiles.find(profile => profile.is_default)
           || loadedProfiles[0]
         if (initialProfile) {
           setActiveProfile(initialProfile)
-          setProfilePickerOpen(!savedProfileId)
+          setProfilePickerOpen(false)
           try { localStorage.setItem(activeProfileStorageKey, initialProfile.id) } catch { /* storage is optional */ }
         } else {
           setProfilePickerOpen(true)
@@ -721,6 +742,33 @@ export default function App() {
     void loadProfiles()
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    const previousPage = previousRoutePage.current
+    previousRoutePage.current = route.page
+    if (route.page === 'home' && previousPage !== 'home') selectDefaultProfile()
+  }, [route.page, profiles])
+
+  useEffect(() => {
+    if (!firebaseUid || !activeProfile || roomId) return
+    let savedRoomId = ''
+    try { savedRoomId = localStorage.getItem(activeWatchRoomStorageKey) || '' } catch { /* storage is optional */ }
+    if (!savedRoomId) return
+    let alive = true
+    void joinWatchRoom(savedRoomId, firebaseUid, activeProfile.name || 'Visitante').then(room => {
+      if (!alive) return
+      roomStateRef.current = room
+      setRoomState(room)
+      setRoomId(room.roomId)
+      if (room.playback) {
+        const destination = `#anime/${room.playback.animeId}/episode/${room.playback.episode}`
+        if (window.location.hash !== destination) window.location.hash = destination
+      }
+    }).catch(() => {
+      try { localStorage.removeItem(activeWatchRoomStorageKey) } catch { /* storage is optional */ }
+    })
+    return () => { alive = false }
+  }, [firebaseUid, activeProfile?.id, roomId])
 
   useEffect(() => {
     if (!activeProfile) return
@@ -893,7 +941,7 @@ export default function App() {
         storeEpisodeProgress(saveEpisodeTime(animeId, episode, currentTime, currentProgressStorageKey()), animeId, episode)
         const room = roomStateRef.current
         if (room?.hostUid === firebaseUidRef.current && Date.now() - lastRoomBroadcastAt.current >= 5000) {
-          broadcastRoomPlayback(room.playing, currentTime, animeId, episode)
+          broadcastRoomPlayback(room.playback?.playing || false, currentTime, animeId, episode)
         }
         const previousTime = lastPlayerProgressTime.current
         lastPlayerProgressTime.current = currentTime
@@ -959,27 +1007,29 @@ export default function App() {
         setRoomId('')
         setRoomState(null)
         roomStateRef.current = null
+        try { localStorage.removeItem(activeWatchRoomStorageKey) } catch { /* storage is optional */ }
         return
       }
       roomStateRef.current = room
       setRoomState(room)
       if (room.hostUid === firebaseUidRef.current) return
-
-      const targetHash = `#anime/${room.animeId}/episode/${room.episode}`
+      const playback = room.playback
+      if (!playback) return
+      const targetHash = `#anime/${playback.animeId}/episode/${playback.episode}`
       if (window.location.hash !== targetHash) {
         setPendingResume(null)
         window.location.hash = targetHash
         return
       }
-      if (playerStatus !== 'ready' || !playerControlReady || !animeEmbedPlayerRef.current || room.updatedAt <= lastAppliedRoomUpdate.current) return
-      lastAppliedRoomUpdate.current = room.updatedAt
-      const elapsed = room.playing ? Math.max(0, Date.now() - room.updatedAt) / 1000 : 0
-      const expectedTime = room.currentTime + elapsed
+      if (playerStatus !== 'ready' || !playerControlReady || !animeEmbedPlayerRef.current || playback.updatedAt <= lastAppliedRoomUpdate.current) return
+      lastAppliedRoomUpdate.current = playback.updatedAt
+      const elapsed = playback.playing ? Math.max(0, Date.now() - playback.updatedAt) / 1000 : 0
+      const expectedTime = playback.currentTime + elapsed
       const localTime = lastPlayerProgressTime.current || 0
       if (Math.abs(expectedTime - localTime) > 2.5) {
         void animeEmbedPlayerRef.current?.command('seek', { time: expectedTime }).catch(() => undefined)
       }
-      void animeEmbedPlayerRef.current?.command(room.playing ? 'play' : 'pause').catch(() => undefined)
+      void animeEmbedPlayerRef.current?.command(playback.playing ? 'play' : 'pause').catch(() => undefined)
     })
   }, [roomId, playerStatus, playerControlReady])
 
@@ -1023,13 +1073,13 @@ export default function App() {
     setPlayerSrc('')
     setPlayerStatus('idle')
     const room = roomStateRef.current
-    if (room && room.hostUid !== firebaseUidRef.current && room.animeId === animeId && room.episode === episode) {
+    if (room && room.hostUid !== firebaseUidRef.current && room.playback?.animeId === animeId && room.playback.episode === episode) {
       setPendingResume(null)
       setPlayerStatus('loading')
-      setPlayerSrc(animeEmbedUrl(animeId, episode, room.currentTime, 1))
+      setPlayerSrc(animeEmbedUrl(animeId, episode, room.playback.currentTime, 1))
       return
     }
-    if (room && room.hostUid === firebaseUidRef.current && (room.animeId !== animeId || room.episode !== episode)) {
+    if (room && room.hostUid === firebaseUidRef.current && (room.playback?.animeId !== animeId || room.playback?.episode !== episode)) {
       broadcastRoomPlayback(false, 0, animeId, episode)
     }
     if (savedSeconds >= 1) {
@@ -1123,16 +1173,29 @@ export default function App() {
     }
   }
 
+  function goHome(event: React.MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault()
+    selectDefaultProfile()
+    setRoomDialogOpen(false)
+    if (window.location.hash === '#top') setRoute({ page: 'home' })
+    else window.location.hash = '#top'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const playerStyle = { '--stage-width': '80vw', '--stage-height': '80vh' } as React.CSSProperties
 
   return <div className="app-shell min-h-screen bg-[#090b12] text-[#f4f5f8]">
     <header className="topbar minimal-topbar">
-      <a href="#top" className="brand"><span className="brand-mark"><Sparkles size={19}/></span><span>NÉBULA<span className="brand-dot">.</span><small>CATÁLOGO DE ANIME</small></span></a>
+      <a href="#top" onClick={goHome} className="brand" aria-label="Nébula, voltar para a página inicial"><span className="brand-mark"><Sparkles size={19}/></span><span>NÉBULA<span className="brand-dot">.</span><small>CATÁLOGO DE ANIME</small></span></a>
       <form className="search-field" onSubmit={doSearch}><Search size={17}/><input aria-label="Buscar anime" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar anime…"/><button aria-label="Buscar" type="submit">↵</button></form>
-      <button type="button" className="active-profile-button" onClick={()=>setProfilePickerOpen(true)} disabled={profilesLoading} aria-label="Trocar perfil"><span>{activeProfile?.avatar || '🌙'}</span><span>{activeProfile?.name || 'Perfis'}</span><ChevronDown size={14}/></button>
+      <div className="topbar-actions">
+        <button type="button" className="watch-room-button global-watch-room-trigger" onClick={()=>setRoomDialogOpen(true)} disabled={!isFirebaseConfigured() || !firebaseUid || Boolean(roomId)} aria-label={roomId ? 'Sessão ativa' : 'Assistir junto'}><Users size={15}/>{roomId ? 'Sessão ativa' : 'Assistir junto'}</button>
+        <button type="button" className="active-profile-button" onClick={()=>setProfilePickerOpen(true)} disabled={profilesLoading} aria-label="Trocar perfil"><span>{activeProfile?.avatar || '🌙'}</span><span>{activeProfile?.name || 'Perfis'}</span><ChevronDown size={14}/></button>
+      </div>
     </header>
     <main id="top">
       {profileMessage && <div className="error-note" role="alert">{profileMessage}</div>}
+      {roomId && <div className="watch-room-bar global-watch-room-bar"><span className="watch-room-live"><Radio size={14}/> Sessão ativa · {Object.keys(roomState?.participants || {}).length} conectados</span><code>{roomId}</code><button className="watch-room-icon-button" title="Copiar convite" aria-label="Copiar convite" onClick={copyRoomLink}><Copy size={14}/>{roomCopied ? 'Copiado' : 'Convidar'}</button><button className="watch-room-leave" onClick={()=>void exitWatchRoom()}>Sair</button></div>}
       {route.page === 'anime' ? <>
         {detailLoading && <section className="anime-detail-heading"><a className="back-link" href="#top"><ArrowLeft size={16}/> Voltar aos lançamentos</a><p className="eyebrow">PÁGINA DO ANIME</p><h1>Carregando anime…</h1></section>}
         {!detailLoading && !animeDetail && <section className="anime-detail-heading"><a className="back-link" href="#top"><ArrowLeft size={16}/> Voltar aos lançamentos</a><p className="eyebrow">PÁGINA DO ANIME</p><h1>Anime não encontrado</h1><p>{error || 'Não foi possível carregar os dados agora.'}</p></section>}
@@ -1140,13 +1203,10 @@ export default function App() {
           <section className={`anime-watch-section anime-watch-minimal${route.episode ? '' : ' anime-lobby-mode'}`}>
             <section id="anime-player" className="anime-player-panel" aria-label={route.episode ? `Player de ${animeName(animeDetail)}, episódio ${selectedEpisode}` : `Lobby de ${animeName(animeDetail)}`}>
               {route.episode ? <>
-                <div className="watch-room-bar">
-                  {!roomId ? <><button className="watch-room-button" disabled={!isFirebaseConfigured() || !firebaseUid} onClick={()=>setRoomDialogOpen(true)}><Users size={15}/> Assistir junto</button><span>{isFirebaseConfigured() ? 'Crie uma sala ou entre com um código.' : 'Configure o Firebase para abrir salas.'}</span></> : <><span className="watch-room-live"><Radio size={14}/> Sala ativa · {Object.keys(roomState?.participants || {}).length} conectados</span><code>{roomId}</code><button className="watch-room-icon-button" title="Copiar convite" aria-label="Copiar convite" onClick={copyRoomLink}><Copy size={14}/>{roomCopied ? 'Copiado' : 'Convidar'}</button><button className="watch-room-leave" onClick={()=>void exitWatchRoom()}>Sair</button></>}
-                </div>
                 <div className="player-stage" style={playerStyle}>
                   {playerSrc ? <iframe {...iframePriorityHint} key={`${playerSrc}-${playerRetry}`} className="embedded-player" data-anime-id={animeDetail.id} data-episode-number={selectedEpisode} title={`${animeName(animeDetail)} · episódio ${selectedEpisode}`} src={playerSrc} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="eager" referrerPolicy="no-referrer"/> : <div className="player-empty"><Play size={28}/><span>Carregando episódio {selectedEpisode}…</span></div>}
                 </div>
-                {playerStatus === 'loading' && <div className="player-message" role="status">Carregando o player…</div>}{playerStatus === 'ready' && <div className="player-message" role="status">Player carregado. Use ▶ no vídeo para iniciar.</div>}{playerStatus === 'buffering' && <div className="player-message" role="status">Carregando o trecho selecionado…</div>}{playerStatus === 'stalled' && <div className="player-message unavailable" role="status"><strong>Este trecho está demorando para carregar.</strong><span>Você pode tentar o servidor {playerServer === 1 ? 2 : 1} e continuar do último ponto salvo ({formatPlaybackTime(episodeProgress[episodeProgressKey(animeDetail.id, selectedEpisode)]?.currentTime || 0)}).</span><button onClick={switchPlayerServer}><RotateCw size={13}/> Tentar servidor {playerServer === 1 ? 2 : 1}</button></div>}{playerStatus === 'unavailable' && <div className="player-message unavailable" role="status"><strong>Este episódio não está disponível na fonte.</strong><span>Tente recarregar ou selecione outro episódio.</span><button onClick={()=>{setPlayerRetry(retry=>retry+1);setPlayerStatus('loading')}}><RotateCw size={13}/> Tentar novamente</button></div>}
+                {playerStatus === 'loading' && <div className="player-message" role="status">Carregando o player…</div>}{playerStatus === 'ready' && <div className="player-message" role="status">Player carregado. Use ▶ no vídeo para iniciar.</div>}{playerStatus === 'buffering' && <div className="player-message" role="status">Carregando o trecho selecionado…</div>}{playerStatus === 'stalled' && <div className="player-message unavailable" role="status"><strong>Este trecho está demorando para carregar.</strong><span>Você pode tentar o servidor {playerServer === 1 ? 2 : 1} e continuar do último ponto salvo ({formatPlaybackTime(episodeProgress[episodeProgressKey(animeDetail.id, selectedEpisode)]?.currentTime || 0)}).</span><button onClick={switchPlayerServer}><RotateCw size={13}/> Tentar servidor {playerServer === 1 ? 2 : 1}</button></div>}{playerStatus === 'unavailable' && <div className="player-message unavailable" role="status"><strong>A fonte do episódio não respondeu.</strong><span>Tente o servidor alternativo ou recarregue o player.</span><button onClick={switchPlayerServer}><RotateCw size={13}/> Tentar servidor {playerServer === 1 ? 2 : 1}</button><button onClick={()=>{setPlayerRetry(retry=>retry+1);setPlayerStatus('loading')}}><RotateCw size={13}/> Tentar novamente</button></div>}
                 <small className="player-attribution">Player AnimeEmbed · disponibilidade conforme a fonte.</small>
               </> : <div className="anime-lobby">
                 <img src={animeDetail.coverImage.extraLarge || animeDetail.coverImage.large} alt={`Pôster de ${animeName(animeDetail)}`} />
@@ -1224,9 +1284,9 @@ export default function App() {
         <button type="button" className="watch-room-close" aria-label="Fechar" onClick={()=>{setRoomDialogOpen(false);setRoomMessage('')}}><X size={17}/></button>
         <p className="eyebrow">SESSÃO COMPARTILHADA</p>
         <h2 id="watch-room-title">Assista em sincronia</h2>
-        <p>O vídeo abre em cada dispositivo. A sala sincroniza episódio, pausa e posição.</p>
+        <p>A sessão funciona em todo o site. Quando o anfitrião iniciar ou trocar de episódio, os participantes acompanham o player.</p>
         {!isFirebaseConfigured() && <div className="error-note">Configure o Firebase seguindo <code>docs/firebase-setup.md</code> para ativar as salas.</div>}
-        <button className="watch-room-create" disabled={!firebaseUid || !isFirebaseConfigured() || roomBusy || route.page !== 'anime' || !route.episode} onClick={()=>void startWatchRoom()}><Users size={15}/>{roomBusy ? 'Conectando…' : 'Criar sala com este episódio'}</button>
+        <button className="watch-room-create" disabled={!firebaseUid || !isFirebaseConfigured() || roomBusy || Boolean(roomId)} onClick={()=>void startWatchRoom()}><Users size={15}/>{roomBusy ? 'Conectando…' : 'Criar sessão compartilhada'}</button>
         <div className="watch-room-divider"><span>ou entrar em uma sala</span></div>
         <label className="watch-room-code-label" htmlFor="watch-room-code">Código ou link de convite</label>
         <div className="watch-room-join-row"><input id="watch-room-code" value={roomCodeDraft} onChange={event=>setRoomCodeDraft(event.target.value)} placeholder="Cole o código ou link"/><button disabled={!firebaseUid || !isFirebaseConfigured() || roomBusy || !roomCodeDraft.trim()} onClick={()=>void enterWatchRoom()}>{roomBusy ? 'Entrando…' : 'Entrar'}</button></div>

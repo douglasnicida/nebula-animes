@@ -13,7 +13,6 @@ import {
   remove,
   runTransaction,
   set,
-  update,
   type Database,
   type Unsubscribe,
 } from 'firebase/database'
@@ -33,19 +32,21 @@ export type FirebaseProgress = {
   updatedAt: number
 }
 
-export type WatchRoomState = {
-  roomId: string
+export type WatchRoomPlayback = {
   animeId: number
   episode: number
-  hostUid: string
   playing: boolean
   currentTime: number
   updatedAt: number
-  createdAt: number
-  participants: Record<string, { name: string; joinedAt: number }>
 }
 
-export type WatchRoomPlayback = Pick<WatchRoomState, 'animeId' | 'episode' | 'playing' | 'currentTime' | 'updatedAt'>
+export type WatchRoomState = {
+  roomId: string
+  hostUid: string
+  createdAt: number
+  participants: Record<string, { name: string; joinedAt: number }>
+  playback: WatchRoomPlayback | null
+}
 
 let database: Database | null = null
 
@@ -173,20 +174,17 @@ function normalizeRoomId(roomId: string) {
   return source.toLowerCase().replace(/[^a-f0-9-]/g, '').slice(0, 36)
 }
 
-export async function createWatchRoom(animeId: number, episode: number, hostUid: string, displayName: string, currentTime = 0) {
+export async function createWatchRoom(hostUid: string, displayName: string, playback: WatchRoomPlayback | null = null) {
   const db = getFirebaseDatabase()
   const roomId = crypto.randomUUID()
   const now = Date.now()
-  await set(ref(db, `rooms/${roomId}`), {
-    animeId,
-    episode,
+  const initialRoom: Record<string, unknown> = {
     hostUid,
-    playing: false,
-    currentTime: Math.max(0, currentTime),
-    updatedAt: now,
     createdAt: now,
     participants: { [hostUid]: { name: displayName, joinedAt: now } },
-  })
+  }
+  if (playback) initialRoom.playback = playback
+  await set(ref(db, `rooms/${roomId}`), initialRoom)
   const memberRef = ref(db, `rooms/${roomId}/participants/${hostUid}`)
   await onDisconnect(memberRef).remove()
   return roomId
@@ -197,28 +195,62 @@ export async function joinWatchRoom(roomIdInput: string, uid: string, displayNam
   if (!roomId) throw new Error('Digite um código de sala válido.')
   const db = getFirebaseDatabase()
   const roomRef = ref(db, `rooms/${roomId}`)
-  const room = await new Promise<WatchRoomState>((resolve, reject) => {
-    onValue(roomRef, snapshot => {
-      if (snapshot.exists()) resolve({ roomId, ...snapshot.val() } as WatchRoomState)
-      else reject(new Error('Sala não encontrada. Confira o código e tente novamente.'))
-    }, { onlyOnce: true })
-  })
+  const snapshot = await get(roomRef)
+  if (!snapshot.exists()) throw new Error('Sala não encontrada. Confira o código e tente novamente.')
+  const values = snapshot.val() as Record<string, unknown>
+  const legacyPlayback = Number(values.animeId) > 0 && Number(values.episode) > 0
+    ? {
+      animeId: Number(values.animeId),
+      episode: Number(values.episode),
+      playing: values.playing === true,
+      currentTime: Number(values.currentTime) || 0,
+      updatedAt: Number(values.updatedAt) || Date.now(),
+    }
+    : null
+  const room: WatchRoomState = {
+    roomId,
+    hostUid: String(values.hostUid || ''),
+    createdAt: Number(values.createdAt) || Date.now(),
+    participants: (values.participants || {}) as WatchRoomState['participants'],
+    playback: (values.playback as WatchRoomPlayback | null) || legacyPlayback,
+  }
   const memberRef = ref(db, `rooms/${roomId}/participants/${uid}`)
   await onDisconnect(memberRef).remove()
-  await set(memberRef, { name: displayName, joinedAt: Date.now() })
-  return room
+  const participant = { name: displayName, joinedAt: Date.now() }
+  await set(memberRef, participant)
+  return { ...room, participants: { ...room.participants, [uid]: participant } }
 }
 
 export function subscribeToWatchRoom(roomIdInput: string, listener: (room: WatchRoomState | null) => void): Unsubscribe {
   const roomId = normalizeRoomId(roomIdInput)
   return onValue(ref(getFirebaseDatabase(), `rooms/${roomId}`), snapshot => {
-    listener(snapshot.exists() ? { roomId, ...snapshot.val() } as WatchRoomState : null)
+    if (!snapshot.exists()) {
+      listener(null)
+      return
+    }
+    const values = snapshot.val() as Record<string, unknown>
+    const legacyPlayback = Number(values.animeId) > 0 && Number(values.episode) > 0
+      ? {
+        animeId: Number(values.animeId),
+        episode: Number(values.episode),
+        playing: values.playing === true,
+        currentTime: Number(values.currentTime) || 0,
+        updatedAt: Number(values.updatedAt) || Date.now(),
+      }
+      : null
+    listener({
+      roomId,
+      hostUid: String(values.hostUid || ''),
+      createdAt: Number(values.createdAt) || Date.now(),
+      participants: (values.participants || {}) as WatchRoomState['participants'],
+      playback: (values.playback as WatchRoomPlayback | null) || legacyPlayback,
+    })
   })
 }
 
 export async function writeWatchRoomPlayback(roomIdInput: string, playback: WatchRoomPlayback) {
   const roomId = normalizeRoomId(roomIdInput)
-  await update(ref(getFirebaseDatabase(), `rooms/${roomId}`), playback)
+  await set(ref(getFirebaseDatabase(), `rooms/${roomId}/playback`), playback)
 }
 
 export async function leaveWatchRoom(roomIdInput: string, uid: string) {

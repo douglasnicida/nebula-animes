@@ -35,6 +35,10 @@
         "currentTime": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
         "updatedAt": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
         "createdAt": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
+        "playback": {
+          ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['animeId', 'episode', 'playing', 'currentTime', 'updatedAt']) && newData.child('animeId').isNumber() && newData.child('animeId').val() > 0 && newData.child('episode').isNumber() && newData.child('episode').val() > 0 && newData.child('playing').isBoolean() && newData.child('currentTime').isNumber() && newData.child('currentTime').val() >= 0 && newData.child('updatedAt').isNumber()"
+        },
         "participants": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",

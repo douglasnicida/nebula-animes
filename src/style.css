@@ -147,3 +147,8 @@
 .profile-avatar-options button:focus-visible,.profile-save-button:focus-visible{outline:2px solid #d6b4f4;outline-offset:2px}
 .profile-editor-message{margin:0;padding:10px 11px;border:1px solid #a55b684d;border-radius:6px;background:#351c25;color:#ffdce2;font:500 12px/1.5 'DM Sans',sans-serif}
 .profile-editor-message[role=alert]{overflow-wrap:anywhere}
+.topbar-actions{display:flex;align-items:center;gap:11px;margin-left:auto}
+.global-watch-room-trigger{white-space:nowrap}
+.global-watch-room-trigger:disabled{opacity:.55;cursor:not-allowed}
+.global-watch-room-bar{width:min(1260px,calc(100vw - 44px));min-height:44px;margin:14px auto 8px;padding:5px 10px;border:1px solid #ffffff12;border-radius:6px;background:#11131c}
+@media(max-width:700px){.topbar{gap:6px;padding:0 12px}.brand{gap:6px;font-size:14px}.brand-mark{width:30px;height:30px}.brand small{font-size:6px}.search-field{width:28vw;padding:0 6px;gap:5px}.topbar-actions{gap:6px}.global-watch-room-trigger{width:34px;min-height:32px;padding:0;font-size:0}.global-watch-room-trigger svg{flex:none}.global-watch-room-bar{width:calc(100vw - 20px);margin:8px auto;padding:7px;gap:6px}.global-watch-room-bar code{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
