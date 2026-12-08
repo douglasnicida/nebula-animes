@@ -47,7 +47,9 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANIMES_LOCAL_777 }}
       - name: Deploy Realtime Database rules
-        run: npx --yes firebase-tools deploy --only database --project animes-local-777 --non-interactive
+        run: npx --yes firebase-tools deploy --only database --project "$VITE_FIREBASE_PROJECT_ID" --non-interactive
+        env:
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
       - uses: FirebaseExtended/action-hosting-deploy@v0.11.0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
