@@ -702,8 +702,18 @@ export default function App() {
           setProfilePickerOpen(true)
         }
         setProfileMessage('')
-      } catch {
-        if (alive) setProfileMessage('Não foi possível conectar ao Firebase. Confira as variáveis, a autenticação anônima e as regras do Realtime Database.')
+      } catch (error) {
+        if (!alive) return
+        const detail = error instanceof Error ? error.message : String(error)
+        if (/Firebase ainda não foi configurado/i.test(detail)) {
+          setProfileMessage('Este deploy foi compilado sem as variáveis do Firebase. Cadastre as sete VITE_FIREBASE_* em GitHub → Settings → Secrets and variables → Actions → Variables e publique novamente.')
+        } else if (/permission.?denied|permission-denied/i.test(detail)) {
+          setProfileMessage('O Firebase negou o acesso. Confira se database.rules.json foi publicado no Realtime Database.')
+        } else if (/auth\/operation-not-allowed/i.test(detail)) {
+          setProfileMessage('Habilite o login anônimo em Firebase → Authentication → Sign-in method e publique novamente.')
+        } else {
+          setProfileMessage(`Não foi possível conectar ao Firebase. ${detail}`)
+        }
       } finally {
         if (alive) setProfilesLoading(false)
       }
