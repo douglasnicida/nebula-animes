@@ -65,10 +65,23 @@ function getFirebaseDatabase() {
   if (database) return database
   if (!isFirebaseConfigured()) throw new Error('Firebase ainda não foi configurado.')
 
+  const rawDatabaseUrl = import.meta.env.VITE_FIREBASE_DATABASE_URL.trim()
+  let parsedDatabaseUrl: URL
+  try {
+    parsedDatabaseUrl = new URL(rawDatabaseUrl)
+  } catch {
+    throw new Error('VITE_FIREBASE_DATABASE_URL inválida. Copie a URL exibida em Firebase Console → Realtime Database.')
+  }
+  const validDatabaseHost = parsedDatabaseUrl.hostname.endsWith('.firebaseio.com')
+    || parsedDatabaseUrl.hostname.endsWith('.firebasedatabase.app')
+  if (parsedDatabaseUrl.protocol !== 'https:' || !validDatabaseHost || parsedDatabaseUrl.pathname !== '/' || parsedDatabaseUrl.search || parsedDatabaseUrl.hash) {
+    throw new Error('VITE_FIREBASE_DATABASE_URL inválida. Use a URL HTTPS completa copiada de Firebase Console → Realtime Database, sem aspas.')
+  }
+
   const config = {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+    databaseURL: parsedDatabaseUrl.origin,
     storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
     messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
