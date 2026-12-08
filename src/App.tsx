@@ -67,6 +67,7 @@ const episodePageSize = 30
 const saoPauloTimeZone = 'America/Sao_Paulo'
 const episodeProgressStorageKey = 'nebula-episode-progress'
 const activeProfileStorageKey = 'nebula-active-profile'
+const deviceDefaultProfileStorageKey = 'nebula-device-default-profile'
 const activeWatchRoomStorageKey = 'nebula-active-watch-room'
 const legacyProgressMigratedKey = 'nebula-legacy-progress-migrated'
 const profileAvatarGroups = [
@@ -385,6 +386,7 @@ export default function App() {
   const [episodeProgress, setEpisodeProgress] = useState<Record<string, EpisodeProgress>>(readEpisodeProgress)
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null)
+  const [deviceDefaultProfileId, setDeviceDefaultProfileId] = useState('')
   const [profilesLoading, setProfilesLoading] = useState(true)
   const [profilePickerOpen, setProfilePickerOpen] = useState(true)
   const [profileEditorOpen, setProfileEditorOpen] = useState(false)
@@ -559,11 +561,20 @@ export default function App() {
   }
 
   function selectDefaultProfile() {
-    const defaultProfile = profiles.find(profile => profile.is_default)
-    if (!defaultProfile || activeProfileRef.current?.id === defaultProfile.id) return
+    const defaultProfile = profiles.find(profile => profile.id === deviceDefaultProfileId)
+      || profiles.find(profile => profile.is_default)
+      || profiles[0]
+    if (!defaultProfile) return
+    if (deviceDefaultProfileId !== defaultProfile.id) setDeviceDefaultProfile(defaultProfile.id)
+    if (activeProfileRef.current?.id === defaultProfile.id) return
     setActiveProfile(defaultProfile)
     activeProfileRef.current = defaultProfile
     try { localStorage.setItem(activeProfileStorageKey, defaultProfile.id) } catch { /* storage is optional */ }
+  }
+
+  function setDeviceDefaultProfile(profileId: string) {
+    setDeviceDefaultProfileId(profileId)
+    try { localStorage.setItem(deviceDefaultProfileStorageKey, profileId) } catch { /* storage is optional */ }
   }
 
   function selectProfile(profile: Profile) {
@@ -605,6 +616,7 @@ export default function App() {
         ? profiles.map(item => item.id === profile.id ? { ...profile, is_default: item.is_default } : item)
         : [...profiles, profile]
       setProfiles(updatedProfiles)
+      if (!profiles.length) setDeviceDefaultProfile(profile.id)
       if (!activeProfile || editingProfile?.id === activeProfile.id) selectProfile(profile)
       setProfileEditorOpen(false)
       setProfileMessage('')
@@ -625,16 +637,11 @@ export default function App() {
   }
 
   async function makeDefaultProfile(profile: Profile) {
-    try {
-      await setFirebaseDefaultProfile(profile.id)
-      setProfiles(items => items.map(item => ({ ...item, is_default: item.id === profile.id })))
-      setActiveProfile(profile)
-      activeProfileRef.current = profile
-      try { localStorage.setItem(activeProfileStorageKey, profile.id) } catch { /* storage is optional */ }
-      setProfileMessage('')
-    } catch {
-      setProfileMessage('Não foi possível salvar o perfil padrão.')
-    }
+    setDeviceDefaultProfile(profile.id)
+    setActiveProfile(profile)
+    activeProfileRef.current = profile
+    try { localStorage.setItem(activeProfileStorageKey, profile.id) } catch { /* storage is optional */ }
+    setProfileMessage('')
   }
 
   async function deleteProfile(profile: Profile) {
@@ -646,10 +653,14 @@ export default function App() {
     try {
       const remaining = profiles.filter(item => item.id !== profile.id)
       if (profile.is_default) await setFirebaseDefaultProfile(remaining[0].id)
+      const fallbackProfile = remaining.find(item => item.id === deviceDefaultProfileId)
+        || remaining.find(item => item.is_default)
+        || remaining[0]
+      if (deviceDefaultProfileId === profile.id) setDeviceDefaultProfile(fallbackProfile.id)
       const { removeFirebaseProfile } = await import('./utils/firebase')
       await removeFirebaseProfile(profile.id)
       setProfiles(remaining)
-      if (activeProfile?.id === profile.id) selectProfile(remaining.find(item => item.is_default) || remaining[0])
+      if (activeProfile?.id === profile.id) selectProfile(fallbackProfile)
     } catch {
       setProfileMessage('Não foi possível remover esse perfil.')
     } finally {
@@ -713,10 +724,14 @@ export default function App() {
         }
         if (!alive) return
         setProfiles(loadedProfiles)
-        const initialProfile = loadedProfiles.find(profile => profile.id === defaultProfileId)
+        let savedDeviceDefaultId = ''
+        try { savedDeviceDefaultId = localStorage.getItem(deviceDefaultProfileStorageKey) || '' } catch { /* storage is optional */ }
+        const initialProfile = loadedProfiles.find(profile => profile.id === savedDeviceDefaultId)
+          || loadedProfiles.find(profile => profile.id === defaultProfileId)
           || loadedProfiles.find(profile => profile.is_default)
           || loadedProfiles[0]
         if (initialProfile) {
+          setDeviceDefaultProfile(initialProfile.id)
           setActiveProfile(initialProfile)
           setProfilePickerOpen(false)
           try { localStorage.setItem(activeProfileStorageKey, initialProfile.id) } catch { /* storage is optional */ }
@@ -748,7 +763,7 @@ export default function App() {
     const previousPage = previousRoutePage.current
     previousRoutePage.current = route.page
     if (route.page === 'home' && previousPage !== 'home') selectDefaultProfile()
-  }, [route.page, profiles])
+  }, [route.page, profiles, deviceDefaultProfileId])
 
   useEffect(() => {
     if (!firebaseUid || !activeProfile || roomId) return
@@ -1241,8 +1256,8 @@ export default function App() {
         <p className="eyebrow">QUEM ESTÁ ASSISTINDO?</p>
         <h2 id="profile-picker-title">Escolha um perfil</h2>
         {profilesLoading ? <p>Carregando perfis…</p> : <div className="profile-choice-list">{profiles.map(profile=><div className={`profile-choice${activeProfile?.id === profile.id ? ' current' : ''}`} key={profile.id}>
-          <button className="profile-select-button" onClick={()=>selectProfile(profile)}><span className="profile-avatar">{profile.avatar}</span><span className="profile-name">{profile.name}{profile.is_default && <small>Padrão</small>}</span></button>
-          <div className="profile-actions"><button title="Editar perfil" aria-label={`Editar ${profile.name}`} onClick={()=>editProfile(profile)}><Pencil size={14}/></button>{!profile.is_default && <button title="Definir como padrão" aria-label={`Definir ${profile.name} como padrão`} onClick={()=>void makeDefaultProfile(profile)}><Star size={14}/></button>}{profiles.length > 1 && <button title="Remover perfil" aria-label={`Remover ${profile.name}`} disabled={profileBusy} onClick={()=>void deleteProfile(profile)}><Trash2 size={14}/></button>}</div>
+          <button className="profile-select-button" onClick={()=>selectProfile(profile)}><span className="profile-avatar">{profile.avatar}</span><span className="profile-name">{profile.name}{profile.id === deviceDefaultProfileId && <small>Padrão neste aparelho</small>}</span></button>
+          <div className="profile-actions"><button title="Editar perfil" aria-label={`Editar ${profile.name}`} onClick={()=>editProfile(profile)}><Pencil size={14}/></button>{profile.id !== deviceDefaultProfileId && <button title="Definir como padrão neste aparelho" aria-label={`Definir ${profile.name} como padrão neste aparelho`} onClick={()=>void makeDefaultProfile(profile)}><Star size={14}/></button>}{profiles.length > 1 && <button title="Remover perfil" aria-label={`Remover ${profile.name}`} disabled={profileBusy} onClick={()=>void deleteProfile(profile)}><Trash2 size={14}/></button>}</div>
         </div>)}</div>}
         <button className="profile-add-button" onClick={()=>editProfile()}><Plus size={15}/> Adicionar perfil</button>
         {profileMessage && <p className="watch-room-message" role="status">{profileMessage}</p>}

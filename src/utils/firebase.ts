@@ -186,9 +186,9 @@ export async function createWatchRoom(hostUid: string, displayName: string, play
     participants: { [hostUid]: { name: displayName, joinedAt: now } },
   }
   if (playback) initialRoom.playback = playback
-  await set(ref(db, `rooms/${roomId}`), initialRoom)
-  const memberRef = ref(db, `rooms/${roomId}/participants/${hostUid}`)
-  await onDisconnect(memberRef).remove()
+  const roomRef = ref(db, `rooms/${roomId}`)
+  await set(roomRef, initialRoom)
+  await onDisconnect(roomRef).remove()
   return roomId
 }
 
