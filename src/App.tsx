@@ -16,6 +16,7 @@ import {
   subscribeToProfileProgress,
   subscribeToWatchRoom,
   writeFirebaseProgress,
+  writeWatchRoomControl,
   writeWatchRoomPlayback,
   type WatchRoomState,
 } from './utils/firebase'
@@ -58,14 +59,6 @@ const liveChartByAniListId = new Map(liveChartEntries.map(entry => [entry.anilis
 const liveChartAniListIds = liveChartEntries.map(entry => entry.anilistId)
 type Route = { page: 'home' | 'recent' | 'anime'; animeId?: number; episode?: number }
 type ApiEnvelope<T> = { data?: T; errors?: Array<{ message: string }> }
-type AnimeEmbedPlayer = {
-  command: (command: 'play' | 'pause' | 'seek', options?: { time: number }) => Promise<unknown>
-  on: (listener: (message: { event: string; data?: { currentTime?: number } }) => void) => (() => void) | void
-  destroy: () => void
-}
-type AnimeEmbedSdk = { connect: (iframe: HTMLIFrameElement) => AnimeEmbedPlayer }
-declare global { interface Window { AnimeEmbed?: AnimeEmbedSdk } }
-
 const api = 'https://graphql.anilist.co'
 const fields = 'id title { english romaji } seasonYear episodes averageScore description coverImage { large extraLarge } siteUrl genres season bannerImage format status nextAiringEpisode { episode airingAt }'
 const searchFields = `${fields.replace('title { english romaji }', 'title { english romaji native }')} synonyms`
@@ -85,21 +78,13 @@ const profileAvatarGroups = [
 const profileAvatars = profileAvatarGroups.flatMap(group => group.avatars)
 const iframePriorityHint = { fetchpriority: 'high' } as unknown as React.IframeHTMLAttributes<HTMLIFrameElement>
 const fillerRangesByAnimeId = narutoFillers as unknown as Record<string, [number, number][]>
-let animeEmbedSdkPromise: Promise<AnimeEmbedSdk> | null = null
-
-function loadAnimeEmbedSdk() {
-  if (window.AnimeEmbed) return Promise.resolve(window.AnimeEmbed)
-  if (!animeEmbedSdkPromise) {
-    animeEmbedSdkPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script')
-      script.src = 'https://animeembed.com/assets/sdk.js'
-      script.async = true
-      script.onload = () => window.AnimeEmbed ? resolve(window.AnimeEmbed) : reject(new Error('AnimeEmbed SDK indisponível'))
-      script.onerror = () => reject(new Error('Não foi possível carregar os controles do player.'))
-      document.head.appendChild(script)
-    })
-  }
-  return animeEmbedSdkPromise
+type AniEmbedCommand = 'play' | 'pause' | 'seek'
+function sendAniEmbedCommand(command: AniEmbedCommand, data: { time?: number } = {}) {
+  const iframe = document.querySelector<HTMLIFrameElement>('.embedded-player')
+  if (!iframe?.contentWindow) return
+  let targetOrigin: string
+  try { targetOrigin = new URL(iframe.src).origin } catch { return }
+  iframe.contentWindow.postMessage({ source: 'aniembed', version: 1, type: 'command', name: command, data }, targetOrigin)
 }
 
 async function query<T>(queryText: string, variables: Record<string, unknown> = {}): Promise<T> {
@@ -260,13 +245,11 @@ function formatPlaybackTime(seconds: number) {
     ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
     : `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
 }
-function animeEmbedUrl(animeId: number, episode: number, start = 0, server: 1 | 2 = 1) {
-  const url = new URL(`https://animeembed.com/embed/ani/${animeId}/${episode}`)
-  url.searchParams.set('track', 'sub')
-  url.searchParams.set('accent', 'b791f3')
-  url.searchParams.set('captionSize', 's')
-  url.searchParams.set('start', String(Math.max(0, Math.floor(start))))
-  url.searchParams.set('server', String(server))
+function aniEmbedUrl(animeId: number, episode: number, start = 0) {
+  const url = new URL(`https://aniembed.se/e/${animeId}/${episode}`)
+  url.searchParams.set('lang', 'sub')
+  url.searchParams.set('autoplay', '0')
+  url.searchParams.set('t', String(Math.max(0, Math.floor(start))))
   return url.toString()
 }
 function isFillerEpisode(animeId: number, episode: number) {
@@ -421,19 +404,18 @@ export default function App() {
   const [roomCopied, setRoomCopied] = useState(false)
   const lastRoomBroadcastAt = useRef(0)
   const lastAppliedRoomUpdate = useRef(0)
+  const roomPlaybackCommandEcho = useRef<{ playing: boolean; until: number } | null>(null)
+  const playerIsPlaying = useRef(false)
   const [pendingResume, setPendingResume] = useState<PendingResume | null>(null)
   const [playerSrc, setPlayerSrc] = useState('')
   const [playerControlReady, setPlayerControlReady] = useState(false)
-  const [playerStatus, setPlayerStatus] = useState<'idle'|'loading'|'ready'|'playing'|'buffering'|'stalled'|'unavailable'>('idle')
-  const [playerServer, setPlayerServer] = useState<1 | 2>(1)
+  const [playerStatus, setPlayerStatus] = useState<'idle'|'loading'|'ready'|'playing'|'unavailable'>('idle')
   const [playerRetry, setPlayerRetry] = useState(0)
   const lastAutomaticEpisodeRequest = useRef('')
-  const bufferingProgressBaseline = useRef<number | null>(null)
   const lastPlayerProgressTime = useRef<number | null>(null)
   const activeProfileRef = useRef<Profile | null>(null)
   const firebaseUidRef = useRef('')
   const roomStateRef = useRef<WatchRoomState | null>(null)
-  const animeEmbedPlayerRef = useRef<AnimeEmbedPlayer | null>(null)
   activeProfileRef.current = activeProfile
   firebaseUidRef.current = firebaseUid
   roomStateRef.current = roomState
@@ -463,10 +445,27 @@ export default function App() {
     const sameEpisode = playbackNow?.animeId === animeId && playbackNow.episode === episode
     if (sameEpisode && now - lastRoomBroadcastAt.current < 4000 && playing === playbackNow.playing) return
     lastRoomBroadcastAt.current = now
-    const playback = { animeId, episode, playing, currentTime: Math.max(0, currentTime), updatedAt: now }
+    const playback = { animeId, episode, playing, currentTime: Math.max(0, currentTime), updatedAt: now, updatedBy: firebaseUidRef.current }
     roomStateRef.current = { ...room, playback }
     setRoomState(roomStateRef.current)
     void writeWatchRoomPlayback(room.roomId, playback).catch(() => setRoomMessage('A conexão da sala caiu. O player continua funcionando localmente.'))
+  }
+
+  function broadcastRoomControl(playing: boolean, currentTime: number, animeId: number, episode: number) {
+    const room = roomStateRef.current
+    const currentPlayback = room?.playback
+    const uid = firebaseUidRef.current
+    if (!room || !currentPlayback || !uid || currentPlayback.animeId !== animeId || currentPlayback.episode !== episode) return
+    const now = Date.now()
+    const playback = { ...currentPlayback, playing, currentTime: Math.max(0, currentTime), updatedAt: now, updatedBy: uid }
+    roomStateRef.current = { ...room, playback }
+    setRoomState(roomStateRef.current)
+    void writeWatchRoomControl(room.roomId, {
+      playing: playback.playing,
+      currentTime: playback.currentTime,
+      updatedAt: playback.updatedAt,
+      updatedBy: uid,
+    }).catch(() => setRoomMessage('A conexão da sala caiu. O player continua funcionando localmente.'))
   }
 
   async function startWatchRoom() {
@@ -484,6 +483,7 @@ export default function App() {
           playing: playerStatus === 'playing',
           currentTime: Math.max(0, lastPlayerProgressTime.current ?? getEpisodeProgress(animeDetail.id, selectedEpisode)?.currentTime ?? 0),
           updatedAt: Date.now(),
+          updatedBy: firebaseUid,
         }
         : null
       const createdRoomId = await createWatchRoom(firebaseUid, activeProfile?.name || 'Visitante', initialPlayback)
@@ -887,7 +887,6 @@ export default function App() {
     if (!route.episode || route.episode < 1) {
       lastAutomaticEpisodeRequest.current = ''
       lastPlayerProgressTime.current = null
-      bufferingProgressBaseline.current = null
       setPendingResume(null)
       setSelectedEpisode(0)
       setEpisodePage(1)
@@ -906,59 +905,48 @@ export default function App() {
   useEffect(() => {
     const onPlayerMessage = (event: MessageEvent) => {
       const frame = document.querySelector<HTMLIFrameElement>('.embedded-player')
-      if (event.origin !== 'https://animeembed.com' || event.source !== frame?.contentWindow) return
+      if (!frame || event.source !== frame.contentWindow) return
+      let frameOrigin = ''
+      try { frameOrigin = new URL(frame.src).origin } catch { return }
+      if (event.origin !== frameOrigin) return
       const message = event.data
-      if (!message || message.channel !== 'animeembed' || message.version !== 1) return
-      if (message.event === 'ready') setPlayerStatus('ready')
-      if (message.event === 'play') {
+      if (!message || message.source !== 'aniembed' || message.version !== 1 || typeof message.name !== 'string') return
+      const animeId = Number(frame.dataset.animeId)
+      const episode = Number(frame.dataset.episodeNumber)
+      if (message.name === 'ready') {
+        setPlayerStatus('ready')
+        setPlayerControlReady(true)
+      }
+      if (message.name === 'play' || message.name === 'pause') {
+        const playing = message.name === 'play'
+        playerIsPlaying.current = playing
+        const echo = roomPlaybackCommandEcho.current
+        const isRoomCommandEcho = echo?.playing === playing && echo.until >= Date.now()
+        if (isRoomCommandEcho) roomPlaybackCommandEcho.current = null
+        else broadcastRoomControl(playing, lastPlayerProgressTime.current || 0, animeId, episode)
+        if (!playing) setPlayerStatus('ready')
+      }
+      if (message.name === 'play') {
         setPlayerStatus('playing')
-        bufferingProgressBaseline.current = null
-        const animeId = Number(frame?.dataset.animeId)
-        const episode = Number(frame?.dataset.episodeNumber)
         storeEpisodeProgress(markEpisodeAccessed(animeId, episode, currentProgressStorageKey()), animeId, episode)
-        broadcastRoomPlayback(true, lastPlayerProgressTime.current || 0, animeId, episode)
       }
-      if (message.event === 'pause') {
-        const animeId = Number(frame?.dataset.animeId)
-        const episode = Number(frame?.dataset.episodeNumber)
-        broadcastRoomPlayback(false, lastPlayerProgressTime.current || 0, animeId, episode)
+      if (message.name === 'pause') {
+        storeEpisodeProgress(markEpisodeAccessed(animeId, episode, currentProgressStorageKey()), animeId, episode)
       }
-      if (message.event === 'buffering') {
-        // AnimeEmbed may emit buffering repeatedly while seeking. Keep the first
-        // baseline so those events cannot postpone detecting resumed playback.
-        if (bufferingProgressBaseline.current === null) {
-          bufferingProgressBaseline.current = lastPlayerProgressTime.current
-        }
-        setPlayerStatus('buffering')
-      }
-      if (message.event === 'progress') {
-        const animeId = Number(frame?.dataset.animeId)
-        const episode = Number(frame?.dataset.episodeNumber)
-        const messageAnimeId = message.animeId
-        const messageEpisode = message.episode
-        const currentTime = message.data?.currentTime
-        if (messageAnimeId !== animeId || messageEpisode !== episode || typeof currentTime !== 'number' || !Number.isFinite(currentTime) || currentTime < 0) return
+      if (message.name === 'progress') {
+        const currentTime = Number(message.data?.currentTime ?? message.data?.time)
+        if (!Number.isFinite(currentTime) || currentTime < 0) return
         storeEpisodeProgress(saveEpisodeTime(animeId, episode, currentTime, currentProgressStorageKey()), animeId, episode)
         const room = roomStateRef.current
         if (room?.hostUid === firebaseUidRef.current && Date.now() - lastRoomBroadcastAt.current >= 5000) {
           broadcastRoomPlayback(room.playback?.playing || false, currentTime, animeId, episode)
         }
-        const previousTime = lastPlayerProgressTime.current
         lastPlayerProgressTime.current = currentTime
-        if (bufferingProgressBaseline.current === null && previousTime !== null) {
-          bufferingProgressBaseline.current = previousTime
-        }
-        if (bufferingProgressBaseline.current !== null && Math.abs(currentTime - bufferingProgressBaseline.current) > 0.25) {
-          bufferingProgressBaseline.current = null
-          setPlayerStatus(status => status === 'buffering' || status === 'stalled' ? 'playing' : status)
-        }
       }
-      if (message.event === 'ended') {
-        const animeId = Number(frame?.dataset.animeId)
-        const episode = Number(frame?.dataset.episodeNumber)
+      if (message.name === 'ended') {
         storeEpisodeProgress(clearEpisodeTime(animeId, episode, currentProgressStorageKey()), animeId, episode)
       }
-      if (message.event === 'error') setPlayerStatus('unavailable')
+      if (message.name === 'error') setPlayerStatus('unavailable')
     }
     window.addEventListener('message', onPlayerMessage)
     return () => window.removeEventListener('message', onPlayerMessage)
@@ -971,32 +959,9 @@ export default function App() {
   }, [playerSrc, playerRetry, playerStatus])
 
   useEffect(() => {
-    if (!playerSrc) return
-    let alive = true
-    let connectStarted = false
-    let player: AnimeEmbedPlayer | null = null
-    const connectPlayer = () => {
-      if (connectStarted) return
-      connectStarted = true
-      const iframe = document.querySelector<HTMLIFrameElement>('.embedded-player')
-      if (!iframe) return
-      void loadAnimeEmbedSdk().then(sdk => {
-        if (!alive || !iframe.isConnected) return
-        player = sdk.connect(iframe)
-        animeEmbedPlayerRef.current = player
-        setPlayerControlReady(true)
-      }).catch(() => undefined)
-    }
-    const iframe = document.querySelector<HTMLIFrameElement>('.embedded-player')
-    iframe?.addEventListener('load', connectPlayer)
-    if (iframe?.contentWindow) connectPlayer()
-    return () => {
-      alive = false
-      iframe?.removeEventListener('load', connectPlayer)
-      if (animeEmbedPlayerRef.current === player) animeEmbedPlayerRef.current = null
-      setPlayerControlReady(false)
-      player?.destroy()
-    }
+    setPlayerControlReady(false)
+    playerIsPlaying.current = false
+    roomPlaybackCommandEcho.current = null
   }, [playerSrc, playerRetry])
 
   useEffect(() => {
@@ -1012,32 +977,30 @@ export default function App() {
       }
       roomStateRef.current = room
       setRoomState(room)
-      if (room.hostUid === firebaseUidRef.current) return
       const playback = room.playback
       if (!playback) return
       const targetHash = `#anime/${playback.animeId}/episode/${playback.episode}`
-      if (window.location.hash !== targetHash) {
+      if (room.hostUid !== firebaseUidRef.current && window.location.hash !== targetHash) {
         setPendingResume(null)
         window.location.hash = targetHash
         return
       }
-      if (playerStatus !== 'ready' || !playerControlReady || !animeEmbedPlayerRef.current || playback.updatedAt <= lastAppliedRoomUpdate.current) return
+      if (playback.updatedBy === firebaseUidRef.current) return
+      if (playerStatus !== 'ready' || !playerControlReady || playback.updatedAt <= lastAppliedRoomUpdate.current) return
       lastAppliedRoomUpdate.current = playback.updatedAt
       const elapsed = playback.playing ? Math.max(0, Date.now() - playback.updatedAt) / 1000 : 0
       const expectedTime = playback.currentTime + elapsed
       const localTime = lastPlayerProgressTime.current || 0
       if (Math.abs(expectedTime - localTime) > 2.5) {
-        void animeEmbedPlayerRef.current?.command('seek', { time: expectedTime }).catch(() => undefined)
+        sendAniEmbedCommand('seek', { time: expectedTime })
       }
-      void animeEmbedPlayerRef.current?.command(playback.playing ? 'play' : 'pause').catch(() => undefined)
+      if (playerIsPlaying.current !== playback.playing) {
+        roomPlaybackCommandEcho.current = { playing: playback.playing, until: Date.now() + 1500 }
+        sendAniEmbedCommand(playback.playing ? 'play' : 'pause')
+        playerIsPlaying.current = playback.playing
+      }
     })
   }, [roomId, playerStatus, playerControlReady])
-
-  useEffect(() => {
-    if (!playerSrc || playerStatus !== 'buffering') return
-    const timeout = window.setTimeout(() => setPlayerStatus(status => status === 'buffering' ? 'stalled' : status), 8000)
-    return () => window.clearTimeout(timeout)
-  }, [playerSrc, playerStatus])
 
   const detailAvailableEpisodes = animeDetail
     ? Math.max(releasedEpisodes(animeDetail), ...recentEpisodes.filter(item => item.media.id === animeDetail.id).map(item => item.episode), 0)
@@ -1064,19 +1027,27 @@ export default function App() {
   }
 
   function requestEpisode(animeId: number, episode: number) {
+    const room = roomStateRef.current
+    const guestPlayback = room?.hostUid !== firebaseUidRef.current ? room?.playback : null
+    if (room && room.hostUid !== firebaseUidRef.current) {
+      const playback = room.playback
+      if (!playback) return
+      if (playback.animeId !== animeId || playback.episode !== episode) {
+        const hostEpisodeHash = `#anime/${playback.animeId}/episode/${playback.episode}`
+        if (window.location.hash !== hostEpisodeHash) window.location.hash = hostEpisodeHash
+        return
+      }
+    }
     setSelectedEpisode(episode)
     setPlayerRetry(0)
-    setPlayerServer(1)
-    bufferingProgressBaseline.current = null
     lastPlayerProgressTime.current = null
     const savedSeconds = getEpisodeProgress(animeId, episode)?.currentTime || 0
     setPlayerSrc('')
     setPlayerStatus('idle')
-    const room = roomStateRef.current
-    if (room && room.hostUid !== firebaseUidRef.current && room.playback?.animeId === animeId && room.playback.episode === episode) {
+    if (guestPlayback) {
       setPendingResume(null)
       setPlayerStatus('loading')
-      setPlayerSrc(animeEmbedUrl(animeId, episode, room.playback.currentTime, 1))
+      setPlayerSrc(aniEmbedUrl(animeId, episode, guestPlayback.currentTime))
       return
     }
     if (room && room.hostUid === firebaseUidRef.current && (room.playback?.animeId !== animeId || room.playback?.episode !== episode)) {
@@ -1088,36 +1059,31 @@ export default function App() {
     }
     setPendingResume(null)
     setPlayerStatus('loading')
-    setPlayerSrc(animeEmbedUrl(animeId, episode, 0, 1))
+    setPlayerSrc(aniEmbedUrl(animeId, episode, 0))
   }
 
   function resolveResume(continueFromSaved: boolean) {
     if (!pendingResume) return
     const { animeId, episode, seconds } = pendingResume
-    setPlayerServer(1)
-    bufferingProgressBaseline.current = null
     lastPlayerProgressTime.current = null
     if (continueFromSaved) {
-      setPlayerSrc(animeEmbedUrl(animeId, episode, seconds, 1))
+      setPlayerSrc(aniEmbedUrl(animeId, episode, seconds))
     } else {
       storeEpisodeProgress(clearEpisodeTime(animeId, episode, currentProgressStorageKey()), animeId, episode)
-      setPlayerSrc(animeEmbedUrl(animeId, episode, 0, 1))
+      setPlayerSrc(aniEmbedUrl(animeId, episode, 0))
     }
     setPendingResume(null)
     setPlayerRetry(0)
     setPlayerStatus('loading')
   }
 
-  function switchPlayerServer() {
+  function retryPlayer() {
     if (!animeDetail || selectedEpisode < 1) return
-    const nextServer: 1 | 2 = playerServer === 1 ? 2 : 1
     const savedSeconds = getEpisodeProgress(animeDetail.id, selectedEpisode)?.currentTime || 0
-    setPlayerServer(nextServer)
-    setPlayerRetry(0)
-    bufferingProgressBaseline.current = null
+    setPlayerRetry(retry => retry + 1)
     lastPlayerProgressTime.current = null
     setPlayerStatus('loading')
-    setPlayerSrc(animeEmbedUrl(animeDetail.id, selectedEpisode, savedSeconds, nextServer))
+    setPlayerSrc(aniEmbedUrl(animeDetail.id, selectedEpisode, savedSeconds))
   }
 
   async function loadMoreReleases() {
@@ -1206,8 +1172,8 @@ export default function App() {
                 <div className="player-stage" style={playerStyle}>
                   {playerSrc ? <iframe {...iframePriorityHint} key={`${playerSrc}-${playerRetry}`} className="embedded-player" data-anime-id={animeDetail.id} data-episode-number={selectedEpisode} title={`${animeName(animeDetail)} · episódio ${selectedEpisode}`} src={playerSrc} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="eager" referrerPolicy="no-referrer"/> : <div className="player-empty"><Play size={28}/><span>Carregando episódio {selectedEpisode}…</span></div>}
                 </div>
-                {playerStatus === 'loading' && <div className="player-message" role="status">Carregando o player…</div>}{playerStatus === 'ready' && <div className="player-message" role="status">Player carregado. Use ▶ no vídeo para iniciar.</div>}{playerStatus === 'buffering' && <div className="player-message" role="status">Carregando o trecho selecionado…</div>}{playerStatus === 'stalled' && <div className="player-message unavailable" role="status"><strong>Este trecho está demorando para carregar.</strong><span>Você pode tentar o servidor {playerServer === 1 ? 2 : 1} e continuar do último ponto salvo ({formatPlaybackTime(episodeProgress[episodeProgressKey(animeDetail.id, selectedEpisode)]?.currentTime || 0)}).</span><button onClick={switchPlayerServer}><RotateCw size={13}/> Tentar servidor {playerServer === 1 ? 2 : 1}</button></div>}{playerStatus === 'unavailable' && <div className="player-message unavailable" role="status"><strong>A fonte do episódio não respondeu.</strong><span>Tente o servidor alternativo ou recarregue o player.</span><button onClick={switchPlayerServer}><RotateCw size={13}/> Tentar servidor {playerServer === 1 ? 2 : 1}</button><button onClick={()=>{setPlayerRetry(retry=>retry+1);setPlayerStatus('loading')}}><RotateCw size={13}/> Tentar novamente</button></div>}
-                <small className="player-attribution">Player AnimeEmbed · disponibilidade conforme a fonte.</small>
+                {playerStatus === 'loading' && <div className="player-message" role="status">Carregando o player…</div>}{playerStatus === 'ready' && <div className="player-message" role="status">Player carregado. Use ▶ no vídeo para iniciar.</div>}{playerStatus === 'unavailable' && <div className="player-message unavailable" role="status"><strong>A fonte do episódio não respondeu.</strong><span>O player AniEmbed não enviou resposta. Você pode tentar carregar novamente.</span><button onClick={retryPlayer}><RotateCw size={13}/> Tentar novamente</button></div>}
+                <small className="player-attribution">Player AniEmbed · disponibilidade conforme a fonte.</small>
               </> : <div className="anime-lobby">
                 <img src={animeDetail.coverImage.extraLarge || animeDetail.coverImage.large} alt={`Pôster de ${animeName(animeDetail)}`} />
                 <div className="anime-lobby-copy">
@@ -1284,7 +1250,7 @@ export default function App() {
         <button type="button" className="watch-room-close" aria-label="Fechar" onClick={()=>{setRoomDialogOpen(false);setRoomMessage('')}}><X size={17}/></button>
         <p className="eyebrow">SESSÃO COMPARTILHADA</p>
         <h2 id="watch-room-title">Assista em sincronia</h2>
-        <p>A sessão funciona em todo o site. Quando o anfitrião iniciar ou trocar de episódio, os participantes acompanham o player.</p>
+        <p>O anfitrião escolhe o episódio; play e pause ficam sincronizados entre todos. Volume e tamanho do player são individuais.</p>
         {!isFirebaseConfigured() && <div className="error-note">Configure o Firebase seguindo <code>docs/firebase-setup.md</code> para ativar as salas.</div>}
         <button className="watch-room-create" disabled={!firebaseUid || !isFirebaseConfigured() || roomBusy || Boolean(roomId)} onClick={()=>void startWatchRoom()}><Users size={15}/>{roomBusy ? 'Conectando…' : 'Criar sessão compartilhada'}</button>
         <div className="watch-room-divider"><span>ou entrar em uma sala</span></div>

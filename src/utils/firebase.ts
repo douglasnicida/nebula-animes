@@ -13,6 +13,7 @@ import {
   remove,
   runTransaction,
   set,
+  update,
   type Database,
   type Unsubscribe,
 } from 'firebase/database'
@@ -38,6 +39,7 @@ export type WatchRoomPlayback = {
   playing: boolean
   currentTime: number
   updatedAt: number
+  updatedBy?: string
 }
 
 export type WatchRoomState = {
@@ -205,6 +207,7 @@ export async function joinWatchRoom(roomIdInput: string, uid: string, displayNam
       playing: values.playing === true,
       currentTime: Number(values.currentTime) || 0,
       updatedAt: Number(values.updatedAt) || Date.now(),
+      updatedBy: '',
     }
     : null
   const room: WatchRoomState = {
@@ -236,6 +239,7 @@ export function subscribeToWatchRoom(roomIdInput: string, listener: (room: Watch
         playing: values.playing === true,
         currentTime: Number(values.currentTime) || 0,
         updatedAt: Number(values.updatedAt) || Date.now(),
+        updatedBy: '',
       }
       : null
     listener({
@@ -251,6 +255,11 @@ export function subscribeToWatchRoom(roomIdInput: string, listener: (room: Watch
 export async function writeWatchRoomPlayback(roomIdInput: string, playback: WatchRoomPlayback) {
   const roomId = normalizeRoomId(roomIdInput)
   await set(ref(getFirebaseDatabase(), `rooms/${roomId}/playback`), playback)
+}
+
+export async function writeWatchRoomControl(roomIdInput: string, control: Pick<WatchRoomPlayback, 'playing' | 'currentTime' | 'updatedAt' | 'updatedBy'>) {
+  const roomId = normalizeRoomId(roomIdInput)
+  await update(ref(getFirebaseDatabase(), `rooms/${roomId}/playback`), control)
 }
 
 export async function leaveWatchRoom(roomIdInput: string, uid: string) {

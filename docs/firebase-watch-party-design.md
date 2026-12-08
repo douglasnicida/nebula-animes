@@ -12,7 +12,8 @@
 - Store progress under a profile and anime/episode key. Keep a local cache for fast startup and offline playback; sync updates to Realtime Database.
 - Each watch room has an unguessable ID, a host and participant presence. Playback is optional and stored separately from the room, so a session can stay active across the site before or between episodes. Only the host changes playback state; participants may join/leave.
 - Clients load the episode independently in the existing AnimeEmbed iframe. Realtime carries controls and periodic position snapshots, never video segments.
-- A room joiner follows the host's current episode when playback is active, then seeks and applies play/pause commands. Reconcile drift only after a meaningful difference to avoid repeated iframe reloads/seeks.
+- A room joiner follows the host's current episode when playback is active. Any participant can change play/pause; episode selection remains host-controlled. Volume, captions, and player sizing stay local to each device. Reconcile drift only after a meaningful difference to avoid repeated iframe reloads/seeks.
+- The player uses AniEmbed's `aniembed.se/e/{ANILIST_ID}/{EPISODE}` endpoint and its origin-checked `postMessage` protocol for ready, play/pause, progress, seek, and ended events. Do not rely on the old `animeembed.com` SDK protocol.
 
 ## Setup boundary
 

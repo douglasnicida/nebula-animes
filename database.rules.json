@@ -37,7 +37,23 @@
         "createdAt": { ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid" },
         "playback": {
           ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid",
-          ".validate": "newData.hasChildren(['animeId', 'episode', 'playing', 'currentTime', 'updatedAt']) && newData.child('animeId').isNumber() && newData.child('animeId').val() > 0 && newData.child('episode').isNumber() && newData.child('episode').val() > 0 && newData.child('playing').isBoolean() && newData.child('currentTime').isNumber() && newData.child('currentTime').val() >= 0 && newData.child('updatedAt').isNumber()"
+          ".validate": "newData.hasChildren(['animeId', 'episode', 'playing', 'currentTime', 'updatedAt']) && newData.child('animeId').isNumber() && newData.child('animeId').val() > 0 && newData.child('episode').isNumber() && newData.child('episode').val() > 0 && newData.child('playing').isBoolean() && newData.child('currentTime').isNumber() && newData.child('currentTime').val() >= 0 && newData.child('updatedAt').isNumber()",
+          "playing": {
+            ".write": "auth != null && data.parent().parent().child('participants').child(auth.uid).exists()",
+            ".validate": "newData.isBoolean()"
+          },
+          "currentTime": {
+            ".write": "auth != null && data.parent().parent().child('participants').child(auth.uid).exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "updatedAt": {
+            ".write": "auth != null && data.parent().parent().child('participants').child(auth.uid).exists()",
+            ".validate": "newData.isNumber()"
+          },
+          "updatedBy": {
+            ".write": "auth != null && data.parent().parent().child('participants').child(auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          }
         },
         "participants": {
           "$uid": {
